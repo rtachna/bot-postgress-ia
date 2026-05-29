@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Bot{% endblock %}
+{% block heading %}🤖 Bot{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-4xl">
+
+  <a href="{{ url_for('bot_stats') }}"
+     class="bg-white rounded-xl border shadow-sm p-6 hover:shadow-md transition flex flex-col gap-3">
+    <span class="text-4xl">📈</span>
+    <h2 class="font-bold text-gray-800">Bot Stats</h2>
+    <p class="text-xs text-gray-500">Comandos más usados, usuarios activos, actividad diaria y distribución de acciones del bot.</p>
+    <span class="text-xs text-blue-600 font-semibold mt-auto">Ver estadísticas →</span>
+  </a>
+
+  <a href="{{ url_for('bot_historial') }}"
+     class="bg-white rounded-xl border shadow-sm p-6 hover:shadow-md transition flex flex-col gap-3">
+    <span class="text-4xl">💬</span>
+    <h2 class="font-bold text-gray-800">Historial</h2>
+    <p class="text-xs text-gray-500">Registro de interacciones de usuarios con el bot: búsquedas, consultas y acciones realizadas.</p>
+    <span class="text-xs text-blue-600 font-semibold mt-auto">Ver historial →</span>
+  </a>
+
+</div>
+{% endblock %}

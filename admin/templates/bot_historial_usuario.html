@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Historial — {{ nombre }}{% endblock %}
+{% block heading %}Historial — {{ nombre }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex items-center gap-3">
+  <a href="{{ url_for('bot_historial') }}" class="text-xs text-blue-600 hover:underline">← Historial Bot</a>
+  <span class="text-xs text-gray-400">ID: {{ user_id }}</span>
+  <span class="text-xs text-gray-400">{{ conversacion|length }} registro(s)</span>
+</div>
+
+<div class="bg-white rounded-xl border shadow-sm">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+        <tr>
+          <th class="px-4 py-3 text-left">Fecha</th>
+          <th class="px-4 py-3 text-left">Hora</th>
+          <th class="px-4 py-3 text-left">Acción / Comando</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% set prev_fecha = namespace(val=None) %}
+        {% for r in conversacion %}
+
+        {% if r.fecha != prev_fecha.val %}
+        <tr class="bg-gray-50">
+          <td colspan="3" class="px-4 py-1.5 text-xs font-semibold text-gray-400 tracking-wide">
+            📅 {{ r.fecha.strftime('%A %d de %B %Y').upper() if r.fecha else '—' }}
+          </td>
+        </tr>
+        {% set prev_fecha.val = r.fecha %}
+        {% endif %}
+
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-2 text-xs text-gray-400 tabular-nums whitespace-nowrap">
+            {{ r.fecha.strftime('%d/%m/%Y') if r.fecha else '—' }}
+          </td>
+          <td class="px-4 py-2 text-xs text-gray-400 tabular-nums whitespace-nowrap">
+            {{ r.hora.strftime('%H:%M:%S') if r.hora else '—' }}
+          </td>
+          <td class="px-4 py-2">
+            {% set accion = r.accion or '' %}
+            {% if accion.startswith('/') %}
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-xs font-mono font-semibold">
+                {{ accion }}
+              </span>
+            {% elif '❌' in accion %}
+              <span class="text-red-500 text-xs">{{ accion }}</span>
+            {% elif '🔍' in accion or 'BUSCAR' in accion %}
+              <span class="text-purple-600 text-xs font-medium">{{ accion }}</span>
+            {% else %}
+              <span class="text-gray-700 text-xs" style="text-transform:none">{{ accion }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="px-4 py-6 text-center text-gray-400">Sin registros</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

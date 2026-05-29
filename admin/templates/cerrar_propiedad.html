@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Cerrar Propiedad #{{ row.id }}{% endblock %}
+{% block heading %}Cerrar Operación — ID {{ row.id }}{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+
+  <!-- Resumen de la propiedad -->
+  <div class="bg-white rounded-xl border shadow-sm p-5 mb-6">
+    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Propiedad</p>
+    <div class="grid grid-cols-2 gap-2 text-sm">
+      <div><span class="text-gray-400 text-xs">Propietario</span><p class="font-semibold">{{ row.propietario or '—' }}</p></div>
+      <div><span class="text-gray-400 text-xs">Asesor</span><p class="font-semibold">{{ row.asesor or '—' }}</p></div>
+      <div><span class="text-gray-400 text-xs">Tipo operación</span><p>{{ row.tipo_op or '—' }}</p></div>
+      <div><span class="text-gray-400 text-xs">Tipo propiedad</span><p>{{ row.tipo_prop or '—' }}</p></div>
+      <div><span class="text-gray-400 text-xs">Sector</span><p>{{ row.sector or '—' }}</p></div>
+      <div><span class="text-gray-400 text-xs">Precio</span><p class="font-semibold text-green-700">${{ '{:,.0f}'.format(row.precio) if row.precio else '—' }}</p></div>
+    </div>
+  </div>
+
+  <!-- Formulario de cierre -->
+  <div class="bg-white rounded-xl border shadow-sm p-6">
+    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-5">¿Qué pasó con esta propiedad?</p>
+
+    <form method="POST" id="formCierre">
+
+      <!-- Opciones principales -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+
+        <label class="opcion-card cursor-pointer" data-val="VENDIDA">
+          <input type="radio" name="accion" value="VENDIDA" class="sr-only" required>
+          <div class="rounded-xl border-2 border-gray-200 p-4 text-center transition hover:border-green-400
+                       peer-checked:border-green-500 peer-checked:bg-green-50 selected-card">
+            <span class="text-3xl block mb-1">🤝</span>
+            <span class="text-sm font-bold text-gray-700">VENDIDA</span>
+            <p class="text-xs text-gray-400 mt-0.5">Operación de venta cerrada</p>
+          </div>
+        </label>
+
+        <label class="opcion-card cursor-pointer" data-val="RENTADA">
+          <input type="radio" name="accion" value="RENTADA" class="sr-only" required>
+          <div class="rounded-xl border-2 border-gray-200 p-4 text-center transition hover:border-blue-400
+                       selected-card">
+            <span class="text-3xl block mb-1">🔑</span>
+            <span class="text-sm font-bold text-gray-700">RENTADA</span>
+            <p class="text-xs text-gray-400 mt-0.5">Operación de renta cerrada</p>
+          </div>
+        </label>
+
+        <label class="opcion-card cursor-pointer" data-val="BAJA">
+          <input type="radio" name="accion" value="BAJA" class="sr-only" required>
+          <div class="rounded-xl border-2 border-gray-200 p-4 text-center transition hover:border-red-400
+                       selected-card">
+            <span class="text-3xl block mb-1">❌</span>
+            <span class="text-sm font-bold text-gray-700">BAJA</span>
+            <p class="text-xs text-gray-400 mt-0.5">Retirar sin cierre</p>
+          </div>
+        </label>
+
+      </div>
+
+      <!-- Motivo de baja (solo visible si selecciona BAJA) -->
+      <div id="sec-motivo" class="mb-4 hidden">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Motivo de baja *</label>
+        <select name="motivo_baja" id="sel-motivo"
+                class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-400">
+          <option value="">— Selecciona motivo —</option>
+          {% for m in motivos_baja %}
+          <option value="{{ m }}">{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Prospecto vinculado (solo VENDIDA/RENTADA) -->
+      <div id="sec-prospecto" class="mb-4 hidden">
+        <label class="block text-xs font-medium text-gray-600 mb-1">
+          Prospecto que compró / rentó
+          <span class="text-gray-400 font-normal">(opcional)</span>
+        </label>
+        <!-- Buscador rápido -->
+        <input type="text" id="buscar-pros" placeholder="Escribe nombre para filtrar…"
+               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 mb-2"
+               style="text-transform:none">
+        <select name="prospecto_id" id="sel-prospecto"
+                class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+          <option value="">— Sin vincular prospecto —</option>
+          {% for p in prospectos_activos %}
+          <option value="{{ p.id }}"
+                  data-label="{{ p.propietario|upper }} | {{ p.asesor or '' }} | {{ p.sector or '' }} | {{ p.tipo_op or '' }}">
+            #{{ p.id }} — {{ p.propietario|upper }}
+            {% if p.asesor %} ({{ p.asesor|upper }}){% endif %}
+            {% if p.tipo_op %} · {{ p.tipo_op|upper }}{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Fecha de cierre -->
+      <div class="mb-4">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Fecha de cierre</label>
+        <input type="date" name="fecha_baja"
+               value="{{ now.strftime('%Y-%m-%d') }}"
+               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+      </div>
+
+      <!-- Nota opcional -->
+      <div class="mb-6">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Nota (opcional)</label>
+        <textarea name="nota" rows="2" placeholder="Observaciones del cierre…"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  style="text-transform:none"></textarea>
+      </div>
+
+      <div class="flex gap-3">
+        <button type="submit"
+                class="bg-navy text-white px-6 py-2 rounded-lg text-sm font-semibold hover:bg-navy-dark transition">
+          Confirmar
+        </button>
+        <a href="{{ url_for('editar_propiedad', id=row.id) }}"
+           class="px-5 py-2 rounded-lg border text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+          Cancelar
+        </a>
+      </div>
+    </form>
+  </div>
+
+</div>
+
+<script>
+// Preseleccionar según tipo_op de la propiedad
+const tipoOp = "{{ row.tipo_op|upper if row.tipo_op else '' }}";
+if      (tipoOp.includes('RENTA')) selectCard('RENTADA');
+else if (tipoOp.includes('VENTA')) selectCard('VENDIDA');
+
+function selectCard(val) {
+  document.querySelectorAll('.opcion-card').forEach(label => {
+    const card  = label.querySelector('div');
+    const input = label.querySelector('input');
+    const isMe  = label.dataset.val === val;
+    input.checked = isMe;
+    card.classList.toggle('border-green-500', isMe && val === 'VENDIDA');
+    card.classList.toggle('bg-green-50',      isMe && val === 'VENDIDA');
+    card.classList.toggle('border-blue-500',  isMe && val === 'RENTADA');
+    card.classList.toggle('bg-blue-50',       isMe && val === 'RENTADA');
+    card.classList.toggle('border-red-500',   isMe && val === 'BAJA');
+    card.classList.toggle('bg-red-50',        isMe && val === 'BAJA');
+    card.classList.toggle('border-gray-200',  !isMe);
+  });
+  document.getElementById('sec-motivo').classList.toggle('hidden', val !== 'BAJA');
+  const sel = document.getElementById('sel-motivo');
+  if (val !== 'BAJA') sel.removeAttribute('required');
+  else sel.setAttribute('required', '');
+
+  // Mostrar selector de prospecto solo para VENDIDA / RENTADA
+  document.getElementById('sec-prospecto').classList.toggle('hidden', val === 'BAJA');
+}
+
+// Filtro de búsqueda en el select de prospectos
+document.getElementById('buscar-pros').addEventListener('input', function() {
+  const q   = this.value.toLowerCase();
+  const sel = document.getElementById('sel-prospecto');
+  Array.from(sel.options).forEach(opt => {
+    if (!opt.value) return; // mantener "Sin vincular"
+    const label = (opt.dataset.label || opt.textContent).toLowerCase();
+    opt.hidden = !label.includes(q);
+  });
+});
+
+document.querySelectorAll('.opcion-card').forEach(label => {
+  label.addEventListener('click', () => selectCard(label.dataset.val));
+});
+</script>
+{% endblock %}

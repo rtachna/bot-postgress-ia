@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Reportes{% endblock %}
+{% block heading %}Reportes{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-4xl">
+
+  <a href="{{ url_for('reporte_asesores') }}"
+     class="bg-white rounded-xl border shadow-sm p-6 hover:shadow-md transition flex flex-col gap-3">
+    <span class="text-4xl">👤</span>
+    <h2 class="font-bold text-gray-800">Producción por Asesor</h2>
+    <p class="text-xs text-gray-500">Propiedades activas, captaciones del mes, prospectos y cierres por cada asesor.</p>
+    <span class="text-xs text-blue-600 font-semibold mt-auto">Ver reporte →</span>
+  </a>
+
+  <a href="{{ url_for('reporte_sin_actividad') }}"
+     class="bg-white rounded-xl border shadow-sm p-6 hover:shadow-md transition flex flex-col gap-3">
+    <span class="text-4xl">⚠️</span>
+    <h2 class="font-bold text-gray-800">Propiedades sin Actividad</h2>
+    <p class="text-xs text-gray-500">Propiedades activas sin notas de seguimiento en los últimos 30, 60 o 90 días.</p>
+    <span class="text-xs text-blue-600 font-semibold mt-auto">Ver reporte →</span>
+  </a>
+
+  <a href="{{ url_for('reporte_embudo') }}"
+     class="bg-white rounded-xl border shadow-sm p-6 hover:shadow-md transition flex flex-col gap-3">
+    <span class="text-4xl">🔽</span>
+    <h2 class="font-bold text-gray-800">Embudo de Conversión</h2>
+    <p class="text-xs text-gray-500">Cuántos prospectos avanzan de Nuevo → Contactado → Visita → Cierre.</p>
+    <span class="text-xs text-blue-600 font-semibold mt-auto">Ver reporte →</span>
+  </a>
+
+  <a href="{{ url_for('cierres') }}"
+     class="bg-white rounded-xl border shadow-sm p-6 hover:shadow-md transition flex flex-col gap-3">
+    <span class="text-4xl">🤝</span>
+    <h2 class="font-bold text-gray-800">Cierres de Operaciones</h2>
+    <p class="text-xs text-gray-500">Historial de operaciones cerradas: venta, renta, precio final, asesor y propiedad vinculada.</p>
+    <span class="text-xs text-blue-600 font-semibold mt-auto">Ver reporte →</span>
+  </a>
+
+</div>
+{% endblock %}

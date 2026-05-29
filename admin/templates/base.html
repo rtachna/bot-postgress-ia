@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if is_local %}[LOCAL] {% endif %}{% block title %}{% endblock %} — RMXLP-Bot</title>
+  <link rel="icon" type="image/jpeg" href="/images/globo nuevo.jpg">
+  {% block head_extra %}{% endblock %}
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { DEFAULT: '#C8102E', dark: '#a00d25' },
+            navy:  { DEFAULT: '#003DA5', dark: '#002d7a' },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    [x-cloak] { display: none !important; }
+    .flash-success { @apply bg-green-50 border-green-400 text-green-800; }
+    .flash-error   { @apply bg-red-50   border-red-400   text-red-800; }
+    .badge-activo  { @apply bg-emerald-100 text-emerald-800; }
+    .badge-baja    { @apply bg-red-100    text-red-800; }
+    .badge-admin   { @apply bg-purple-100 text-purple-800; }
+    .badge-user    { @apply bg-blue-100   text-blue-800; }
+
+    /* Escala global: -2px en todos los tamaños de fuente */
+    html { font-size: 87.5%; }          /* 1rem = 14px en lugar de 16px */
+    body { line-height: 1.35; }         /* renglones más compactos  */
+
+    /* Todo el texto en mayúsculas */
+    body { text-transform: uppercase; }
+    /* Excepciones: campos que no deben forzar mayúsculas visualmente */
+    input[type="password"],
+    input[type="url"],
+    input[type="date"],
+    input[type="number"],
+    input[type="email"],
+    textarea { text-transform: none; }
+
+    /* Sidebar con transición suave */
+    #sidebar       { transition: width 0.25s ease, transform 0.25s ease; width: 14rem; }
+    #sidebar.collapsed { width: 0; overflow: hidden; }
+    #main-content  { transition: margin-left 0.25s ease; margin-left: 14rem; }
+    #main-content.expanded { margin-left: 0; }
+
+    /* Ocultar etiquetas de texto cuando está colapsado */
+    #sidebar.collapsed .nav-label,
+    #sidebar.collapsed .nav-logo { display: none; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex">
+
+  <!-- Sidebar — fijo en el scroll -->
+  <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 bg-navy text-white flex flex-col">
+    <div class="nav-logo bg-white px-4 py-3 border-b border-gray-200">
+      <img src="{{ url_for('static', filename='logo las palmas.jpg') }}"
+           alt="RE/MAX Las Palmas"
+           class="w-full object-contain" style="max-height:64px;">
+    </div>
+    <nav class="flex-1 py-4 space-y-1 px-3 overflow-hidden">
+
+      {# Menú accesible para todos los usuarios #}
+      {% set nav_all = [
+        ('dashboard',   '🏠', 'Dashboard'),
+        ('propiedades', '🏢', 'Propiedades'),
+        ('prospectos',  '🧲', 'Prospectos'),
+        ('kanban',      '📌', 'Kanban'),
+        ('mapa',        '🗺️', 'Mapa'),
+      ] %}
+      {% for endpoint, icon, label in nav_all %}
+        <a href="{{ url_for(endpoint) }}"
+           class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap
+                  {% if request.endpoint == endpoint %}bg-white/20 text-white
+                  {% else %}text-blue-100 hover:bg-white/10 hover:text-white{% endif %}">
+          <span>{{ icon }}</span>
+          <span class="nav-label">{{ label }}</span>
+        </a>
+      {% endfor %}
+
+      {# Menú exclusivo ADMIN #}
+      {% if session_rol == 'ADMIN' %}
+        {% set nav_admin = [
+          ('reportes',  '📊', 'Reportes'),
+          ('cierres',   '🤝', 'Cierres'),
+          ('bot_hub',   '🤖', 'Bot'),
+          ('catalogos', '🗂️', 'Catálogos'),
+          ('logs',      '📋', 'Logs'),
+          ('usuarios',  '👤', 'Usuarios'),
+        ] %}
+        <div class="mt-2 border-t border-white/10 pt-2">
+          {% for endpoint, icon, label in nav_admin %}
+            <a href="{{ url_for(endpoint) }}"
+               class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap
+                      {% if request.endpoint == endpoint or (endpoint == 'bot_hub' and request.endpoint in ['bot_stats','bot_historial','bot_historial_usuario']) %}bg-white/20 text-white
+                      {% else %}text-blue-100 hover:bg-white/10 hover:text-white{% endif %}">
+              <span>{{ icon }}</span>
+              <span class="nav-label">{{ label }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+    </nav>
+    <div class="p-4 border-t border-navy-dark space-y-1 overflow-hidden">
+      <a href="{{ url_for('mi_cuenta') }}"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition whitespace-nowrap
+                {% if request.endpoint == 'mi_cuenta' %}bg-white/20 text-white{% else %}text-blue-100 hover:bg-white/10 hover:text-white{% endif %}">
+        <span>⚙️</span>
+        <span class="nav-label truncate">{{ session_nombre or 'Mi cuenta' }}</span>
+      </a>
+      <div class="nav-label px-3 py-1">
+        <span class="text-xs rounded px-2 py-0.5
+          {% if session_rol == 'ADMIN' %}bg-yellow-400 text-yellow-900
+          {% else %}bg-blue-400 text-white{% endif %}">
+          {{ session_rol or 'USER' }}
+        </span>
+      </div>
+      <a href="{{ url_for('logout') }}"
+         class="nav-label block text-center text-xs text-blue-300 hover:text-white transition py-1">
+        Cerrar sesión
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div id="main-content" class="flex-1 flex flex-col min-h-screen">
+
+    <!-- Header sticky -->
+    <header class="sticky top-0 z-20 bg-white border-b px-4 py-3 flex items-center gap-3 shadow-sm">
+      <!-- Botón toggle sidebar -->
+      <button onclick="toggleSidebar()"
+              class="text-gray-500 hover:text-gray-800 focus:outline-none flex-shrink-0"
+              title="Mostrar/ocultar menú">
+        <svg id="icon-open"  class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg id="icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+      <h1 class="text-base font-semibold text-gray-700 flex-1">{% block heading %}{% endblock %}</h1>
+      <span class="text-xs text-gray-400">{{ now.strftime('%d %b %Y') if now else '' }}</span>
+    </header>
+
+    <!-- Barra de filtros sticky (opcional por página) -->
+    {% block filter_bar %}{% endblock %}
+
+    <main class="flex-1 p-6">
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="mb-4 px-4 py-2 rounded border text-sm
+                      {{ 'bg-green-50 border-green-400 text-green-800' if cat == 'success'
+                         else 'bg-red-50 border-red-400 text-red-800' }}">
+            {{ msg }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+<script>
+  const sidebar     = document.getElementById('sidebar');
+  const mainContent = document.getElementById('main-content');
+  const iconOpen    = document.getElementById('icon-open');
+  const iconClose   = document.getElementById('icon-close');
+
+  // Restaurar estado guardado
+  if (localStorage.getItem('sidebar') === 'collapsed') {
+    sidebar.classList.add('collapsed');
+    mainContent.classList.add('expanded');
+    iconOpen.classList.add('hidden');
+    iconClose.classList.remove('hidden');
+  }
+
+  function toggleSidebar() {
+    const collapsed = sidebar.classList.toggle('collapsed');
+    mainContent.classList.toggle('expanded', collapsed);
+    iconOpen.classList.toggle('hidden', collapsed);
+    iconClose.classList.toggle('hidden', !collapsed);
+    localStorage.setItem('sidebar', collapsed ? 'collapsed' : 'open');
+  }
+</script>
+
+<!-- ── Doble-clic para ordenar columnas ── -->
+<script>
+(function () {
+
+  /* ── 1. Sort SERVER-SIDE (tablas con data-server-sort) ── */
+  document.addEventListener('dblclick', function (e) {
+    const th = e.target.closest('th[data-sort-key]');
+    if (!th) return;
+    const table = th.closest('table[data-server-sort]');
+    if (!table) return;
+
+    const key = th.dataset.sortKey;
+    const url = new URL(window.location.href);
+    const curKey = url.searchParams.get('sort') || 'fecha';
+    const curDir = url.searchParams.get('dir')  || 'desc';
+    const newDir = (curKey === key && curDir === 'asc') ? 'desc' : 'asc';
+    url.searchParams.set('sort', key);
+    url.searchParams.set('dir',  newDir);
+    url.searchParams.set('page', '1');
+    window.location.href = url.toString();
+  });
+
+  /* ── 2. Sort CLIENT-SIDE (tablas con data-sortable, sin paginación) ── */
+  const MONTHS = {
+    jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11,
+    ene:0,abr:3,ago:7,dic:11
+  };
+
+  function cellVal(row, col, type) {
+    const td  = row.cells[col];
+    const raw = td ? td.textContent.trim() : '';
+    if (type === 'num') {
+      const n = parseFloat(raw.replace(/[^0-9.\-]/g, ''));
+      return isNaN(n) ? -Infinity : n;
+    }
+    if (type === 'date') {
+      const m = raw.match(/(\d{1,2})-([a-z]{3})-(\d{2,4})/i);
+      if (!m) return new Date(0);
+      const mon = MONTHS[m[2].toLowerCase()] ?? 0;
+      const yr  = parseInt(m[3]) + (parseInt(m[3]) < 100 ? 2000 : 0);
+      return new Date(yr, mon, parseInt(m[1]));
+    }
+    return raw.toLowerCase();
+  }
+
+  document.addEventListener('dblclick', function (e) {
+    const th = e.target.closest('th[data-col]');
+    if (!th) return;
+    const table = th.closest('table[data-sortable]');
+    if (!table) return;
+
+    const col  = parseInt(th.dataset.col);
+    const type = th.dataset.type || 'text';
+    const dir  = (th.dataset.sortDir === 'asc') ? 'desc' : 'asc';
+
+    table.querySelectorAll('th[data-col]').forEach(t => {
+      t.dataset.sortDir = '';
+      const ind = t.querySelector('.sort-ind');
+      if (ind) ind.remove();
+    });
+
+    th.dataset.sortDir = dir;
+    const ind = document.createElement('span');
+    ind.className = 'sort-ind ml-1 text-blue-500';
+    ind.textContent = dir === 'asc' ? '▲' : '▼';
+    th.appendChild(ind);
+
+    const tbody = table.querySelector('tbody');
+    const rows  = Array.from(tbody.querySelectorAll('tr'));
+    rows.sort((a, b) => {
+      const va = cellVal(a, col, type);
+      const vb = cellVal(b, col, type);
+      if (va instanceof Date && vb instanceof Date) return dir === 'asc' ? va - vb : vb - va;
+      if (typeof va === 'number')                   return dir === 'asc' ? va - vb : vb - va;
+      return dir === 'asc' ? String(va).localeCompare(String(vb), 'es') : String(vb).localeCompare(String(va), 'es');
+    });
+    rows.forEach(r => tbody.appendChild(r));
+  });
+
+})();
+</script>
+</body>
+</html>

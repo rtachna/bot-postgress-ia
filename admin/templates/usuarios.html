@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Usuarios{% endblock %}
+{% block heading %}Usuarios{% endblock %}
+
+{% block content %}
+
+<!-- Pendientes de aprobación -->
+{% if pendientes %}
+<div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+  <h2 class="text-sm font-semibold text-amber-800 mb-3">⏳ Solicitudes pendientes ({{ pendientes|length }})</h2>
+  <div class="space-y-2">
+    {% for p in pendientes %}
+    <div class="flex items-center justify-between bg-white rounded-lg border border-amber-100 px-4 py-2">
+      <div>
+        <span class="font-medium text-sm">{{ p.nombre }}</span>
+        <span class="text-gray-400 text-xs ml-2">@{{ p.username or '—' }}</span>
+        <span class="text-gray-400 text-xs ml-2 font-mono">{{ p.id }}</span>
+      </div>
+      <div class="flex gap-2">
+        <form method="POST" action="{{ url_for('aprobar_usuario', user_id=p.id) }}">
+          <button class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1 rounded-lg transition">Aprobar</button>
+        </form>
+        <form method="POST" action="{{ url_for('rechazar_usuario', user_id=p.id) }}"
+              onsubmit="return confirm('¿Rechazar solicitud de {{ p.nombre }}?')">
+          <button class="bg-red-500 hover:bg-red-600 text-white text-xs font-semibold px-3 py-1 rounded-lg transition">Rechazar</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Tabla de usuarios -->
+<div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+  <div class="px-5 py-4 border-b">
+    <h2 class="font-semibold text-gray-700">Usuarios autorizados ({{ rows|length }})</h2>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide border-b">
+        <tr>
+          <th class="px-4 py-3 text-left">Nombre</th>
+          <th class="px-4 py-3 text-center">Rol</th>
+          <th class="px-4 py-3 text-left">Usuario web</th>
+          <th class="px-4 py-3 text-center">Acceso web</th>
+          <th class="px-4 py-3 text-center">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for r in rows %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3">
+            <p class="font-medium">{{ r.nombre or '—' }}</p>
+            <p class="text-xs text-gray-400 font-mono">{{ r.id }}</p>
+          </td>
+          <td class="px-4 py-3 text-center">
+            {% if session_rol == 'ADMIN' %}
+            <form method="POST" action="{{ url_for('cambiar_rol', user_id=r.id) }}" class="inline-flex items-center gap-1">
+              <select name="rol" class="border rounded px-2 py-0.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-400">
+                {% for rol in ['USER','ASESOR','ADMIN'] %}
+                  <option value="{{ rol }}" {{ 'selected' if r.rol == rol }}>{{ rol }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="text-blue-600 hover:text-blue-800 text-xs font-medium">✓</button>
+            </form>
+            {% else %}
+            <span class="px-2 py-0.5 rounded text-xs font-semibold
+              {{ 'bg-purple-100 text-purple-700' if r.rol == 'ADMIN' else 'bg-blue-100 text-blue-700' }}">
+              {{ r.rol or 'USER' }}
+            </span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 font-mono text-sm">
+            {{ r.web_usuario or '—' }}
+          </td>
+          <td class="px-4 py-3 text-center">
+            {% if r.web_usuario %}
+              <span class="text-emerald-600 text-xs font-semibold">✓ Configurado</span>
+            {% else %}
+              <span class="text-gray-400 text-xs">Sin acceso</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3">
+            {% if session_rol == 'ADMIN' %}
+            <div class="flex flex-col gap-2">
+              <!-- Asignar / cambiar credenciales -->
+              <details class="text-xs">
+                <summary class="cursor-pointer text-blue-600 hover:text-blue-800 font-medium select-none">
+                  {{ '✏️ Editar credenciales' if r.web_usuario else '🔑 Asignar acceso' }}
+                </summary>
+                <form method="POST" action="{{ url_for('asignar_credenciales', user_id=r.id) }}"
+                      class="mt-2 p-3 bg-gray-50 rounded-lg border space-y-2">
+                  <div>
+                    <label class="block text-xs text-gray-500 mb-0.5">Usuario</label>
+                    <input type="text" name="web_usuario" value="{{ r.web_usuario or '' }}" required
+                           placeholder="nombre.usuario"
+                           class="w-full border rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-400"
+                           style="text-transform:none">
+                  </div>
+                  <div>
+                    <label class="block text-xs text-gray-500 mb-0.5">Contraseña</label>
+                    <input type="password" name="web_password" required minlength="6"
+                           placeholder="Mínimo 6 caracteres"
+                           class="w-full border rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-400">
+                  </div>
+                  <button type="submit"
+                          class="w-full bg-navy text-white py-1 rounded text-xs font-semibold hover:bg-navy-dark transition">
+                    Guardar
+                  </button>
+                </form>
+              </details>
+
+              <!-- Reset contraseña rápido -->
+              {% if r.web_usuario %}
+              <details class="text-xs">
+                <summary class="cursor-pointer text-amber-600 hover:text-amber-800 font-medium select-none">
+                  🔄 Restablecer contraseña
+                </summary>
+                <form method="POST" action="{{ url_for('reset_password', user_id=r.id) }}"
+                      class="mt-2 p-3 bg-gray-50 rounded-lg border space-y-2">
+                  <input type="password" name="nueva_password" required minlength="6"
+                         placeholder="Nueva contraseña"
+                         class="w-full border rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-400">
+                  <button type="submit"
+                          class="w-full bg-amber-500 text-white py-1 rounded text-xs font-semibold hover:bg-amber-600 transition">
+                    Restablecer
+                  </button>
+                </form>
+              </details>
+              {% endif %}
+
+              <!-- Eliminar -->
+              <form method="POST" action="{{ url_for('eliminar_usuario', user_id=r.id) }}"
+                    onsubmit="return confirm('¿Eliminar a {{ r.nombre }}?')">
+                <button class="text-red-500 hover:text-red-700 text-xs font-medium">🗑 Eliminar</button>
+              </form>
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="px-4 py-10 text-center text-gray-400">Sin usuarios</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

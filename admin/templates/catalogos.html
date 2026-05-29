@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Catálogos{% endblock %}
+{% block heading %}Catálogos{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Fila superior: Tipo Operación + Sector -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- Tipo Operación -->
+    <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <h2 class="font-semibold text-gray-700">Tipo de Operación</h2>
+        <span class="text-xs text-gray-400">{{ tipos_op|length }} registros</span>
+      </div>
+      <table class="w-full text-sm" data-sortable>
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide border-b">
+          <tr>
+            <th class="px-4 py-2 text-left cursor-pointer select-none" data-col="0" title="Doble clic para ordenar">Valor (BD)</th>
+            <th class="px-4 py-2 text-center cursor-pointer select-none" data-col="1" title="Doble clic para ordenar">Estado</th>
+            <th class="px-4 py-2 text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for r in tipos_op %}
+          <tr class="hover:bg-gray-50 {{ 'opacity-40' if not r.activo }}">
+            <td class="px-4 py-2 font-mono text-xs font-semibold">{{ r.etiqueta|upper }}</td>
+            <td class="px-4 py-2 text-center">
+              <span class="px-2 py-0.5 rounded text-xs font-semibold
+                {{ 'bg-emerald-100 text-emerald-700' if r.activo else 'bg-gray-100 text-gray-500' }}">
+                {{ 'Activo' if r.activo else 'Inactivo' }}
+              </span>
+            </td>
+            <td class="px-4 py-2 text-center">
+              <div class="flex items-center justify-center gap-3">
+                <form method="POST" action="{{ url_for('toggle_catalogo', tabla='cat_tipo_op', id=r.id) }}">
+                  <button class="text-xs font-medium {{ 'text-amber-600 hover:text-amber-800' if r.activo else 'text-emerald-600 hover:text-emerald-800' }}">
+                    {{ 'Desactivar' if r.activo else 'Activar' }}
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('eliminar_catalogo', tabla='cat_tipo_op', id=r.id) }}"
+                      onsubmit="return confirm('¿Eliminar {{ r.etiqueta }}?')">
+                  <button class="text-red-500 hover:text-red-700 text-xs">Eliminar</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="px-5 py-4 border-t bg-gray-50">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Agregar</p>
+        <form method="POST" action="{{ url_for('agregar_catalogo', tabla='cat_tipo_op') }}" class="flex gap-2">
+          <input name="valor"    placeholder="VALOR"    required class="border rounded-lg px-3 py-1.5 text-xs w-32 focus:outline-none focus:ring-2 focus:ring-blue-400" style="text-transform:uppercase">
+          <input name="etiqueta" placeholder="Etiqueta" required class="flex-1 border rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400" style="text-transform:uppercase">
+          <button type="submit" class="bg-navy text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-navy-dark transition">+ Agregar</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Sector -->
+    <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b flex items-center justify-between">
+        <h2 class="font-semibold text-gray-700">Sector</h2>
+        <span class="text-xs text-gray-400">{{ sectores|length }} registros</span>
+      </div>
+      <table class="w-full text-sm" data-sortable>
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide border-b">
+          <tr>
+            <th class="px-4 py-2 text-left cursor-pointer select-none" data-col="0" title="Doble clic para ordenar">Valor (BD)</th>
+            <th class="px-4 py-2 text-center cursor-pointer select-none" data-col="1" title="Doble clic para ordenar">Estado</th>
+            <th class="px-4 py-2 text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for r in sectores %}
+          <tr class="hover:bg-gray-50 {{ 'opacity-40' if not r.activo }}">
+            <td class="px-4 py-2 font-mono text-xs font-semibold">{{ r.etiqueta|upper }}</td>
+            <td class="px-4 py-2 text-center">
+              <span class="px-2 py-0.5 rounded text-xs font-semibold
+                {{ 'bg-emerald-100 text-emerald-700' if r.activo else 'bg-gray-100 text-gray-500' }}">
+                {{ 'Activo' if r.activo else 'Inactivo' }}
+              </span>
+            </td>
+            <td class="px-4 py-2 text-center">
+              <div class="flex items-center justify-center gap-3">
+                <form method="POST" action="{{ url_for('toggle_catalogo', tabla='cat_sector', id=r.id) }}">
+                  <button class="text-xs font-medium {{ 'text-amber-600 hover:text-amber-800' if r.activo else 'text-emerald-600 hover:text-emerald-800' }}">
+                    {{ 'Desactivar' if r.activo else 'Activar' }}
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('eliminar_catalogo', tabla='cat_sector', id=r.id) }}"
+                      onsubmit="return confirm('¿Eliminar {{ r.etiqueta }}?')">
+                  <button class="text-red-500 hover:text-red-700 text-xs">Eliminar</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="px-5 py-4 border-t bg-gray-50">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Agregar</p>
+        <form method="POST" action="{{ url_for('agregar_catalogo', tabla='cat_sector') }}" class="flex gap-2">
+          <input name="valor"    placeholder="VALOR"    required class="border rounded-lg px-3 py-1.5 text-xs w-32 focus:outline-none focus:ring-2 focus:ring-blue-400" style="text-transform:uppercase">
+          <input name="etiqueta" placeholder="Etiqueta" required class="flex-1 border rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400" style="text-transform:uppercase">
+          <button type="submit" class="bg-navy text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-navy-dark transition">+ Agregar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tipo Propiedad (ancho completo) -->
+  <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b flex items-center justify-between">
+      <h2 class="font-semibold text-gray-700">Tipo de Propiedad</h2>
+      <span class="text-xs text-gray-400">{{ tipos_prop|length }} registros</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm" data-sortable>
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide border-b">
+          <tr>
+            <th class="px-4 py-2 text-left cursor-pointer select-none" data-col="0" title="Doble clic para ordenar">Código (Bot)</th>
+            <th class="px-4 py-2 text-left cursor-pointer select-none" data-col="1" title="Doble clic para ordenar">Etiqueta (BD)</th>
+            <th class="px-4 py-2 text-left cursor-pointer select-none" data-col="2" title="Doble clic para ordenar">Sector</th>
+            <th class="px-4 py-2 text-center cursor-pointer select-none" data-col="3" title="Doble clic para ordenar">Estado</th>
+            <th class="px-4 py-2 text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for r in tipos_prop %}
+          <tr class="hover:bg-gray-50 {{ 'opacity-40' if not r.activo }}">
+            <td class="px-4 py-2 font-mono text-xs font-bold text-indigo-700">{{ r.valor|upper }}</td>
+            <td class="px-4 py-2 text-xs font-semibold text-gray-700">{{ r.etiqueta|upper }}</td>
+            <td class="px-4 py-2">
+              <span class="px-2 py-0.5 rounded text-xs font-medium bg-blue-50 text-blue-700">{{ r.sector|upper }}</span>
+            </td>
+            <td class="px-4 py-2 text-center">
+              <span class="px-2 py-0.5 rounded text-xs font-semibold
+                {{ 'bg-emerald-100 text-emerald-700' if r.activo else 'bg-gray-100 text-gray-500' }}">
+                {{ 'Activo' if r.activo else 'Inactivo' }}
+              </span>
+            </td>
+            <td class="px-4 py-2 text-center">
+              <div class="flex items-center justify-center gap-3">
+                <form method="POST" action="{{ url_for('toggle_catalogo', tabla='cat_tipo_prop', id=r.id) }}">
+                  <button class="text-xs font-medium {{ 'text-amber-600 hover:text-amber-800' if r.activo else 'text-emerald-600 hover:text-emerald-800' }}">
+                    {{ 'Desactivar' if r.activo else 'Activar' }}
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('eliminar_catalogo', tabla='cat_tipo_prop', id=r.id) }}"
+                      onsubmit="return confirm('¿Eliminar {{ r.valor }} — {{ r.etiqueta }}?')">
+                  <button class="text-red-500 hover:text-red-700 text-xs">Eliminar</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="px-5 py-4 border-t bg-gray-50">
+      <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Agregar</p>
+      <form method="POST" action="{{ url_for('agregar_catalogo', tabla='cat_tipo_prop') }}" class="flex gap-2 flex-wrap">
+        <input name="valor" placeholder="CÓDIGO (BOD)" required
+               class="w-24 border rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+               style="text-transform:uppercase">
+        <input name="etiqueta" placeholder="ETIQUETA (BODEGA COMERCIAL)" required
+               class="flex-1 min-w-48 border rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400"
+               style="text-transform:uppercase">
+        <select name="sector" required
+                class="border rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400">
+          <option value="">— Sector —</option>
+          {% for s in sectores %}
+            <option value="{{ s.etiqueta|upper }}">{{ s.etiqueta|upper }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="bg-navy text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-navy-dark transition">+ Agregar</button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+  <!-- Motivos de Baja -->
+  <div class="bg-white rounded-xl border shadow-sm">
+    <div class="px-5 py-4 border-b flex items-center justify-between">
+      <h2 class="font-semibold text-gray-700 text-sm">Motivos de Baja</h2>
+      <span class="text-xs text-gray-400">{{ motivos_baja|length }} motivo(s)</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm" data-sortable>
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+          <tr>
+            <th class="px-4 py-2 text-left cursor-pointer select-none" data-col="0" title="Doble clic para ordenar">Motivo</th>
+            <th class="px-4 py-2 text-center cursor-pointer select-none" data-col="1" title="Doble clic para ordenar">Estado</th>
+            <th class="px-4 py-2"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for r in motivos_baja %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-4 py-2 font-medium">{{ r.valor }}</td>
+            <td class="px-4 py-2 text-center">
+              <form method="POST" action="{{ url_for('toggle_catalogo', tabla='cat_motivo_baja', id=r.id) }}">
+                <button class="px-2 py-0.5 rounded-full text-xs font-semibold
+                  {{ 'bg-emerald-100 text-emerald-800' if r.activo else 'bg-red-100 text-red-800' }}">
+                  {{ 'ACTIVO' if r.activo else 'INACTIVO' }}
+                </button>
+              </form>
+            </td>
+            <td class="px-4 py-2 text-right">
+              <form method="POST" action="{{ url_for('eliminar_catalogo', tabla='cat_motivo_baja', id=r.id) }}"
+                    onsubmit="return confirm('¿Eliminar este motivo?')">
+                <button class="text-red-400 hover:text-red-600 text-xs">Eliminar</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <!-- Agregar motivo -->
+    <div class="px-5 py-4 border-t bg-gray-50">
+      <form method="POST" action="{{ url_for('agregar_catalogo', tabla='cat_motivo_baja') }}"
+            class="flex gap-2">
+        <input type="text" name="valor" placeholder="Nuevo motivo de baja" required
+               class="flex-1 border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <button type="submit"
+                class="bg-navy text-white px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-navy-dark transition">
+          + Agregar
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+services:
+
+  # ── Admin Panel ────────────────────────────────────────────────────────────
+  - type: web
+    name: remax-admin
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r admin/requirements.txt
+    startCommand: gunicorn --chdir admin --bind 0.0.0.0:$PORT --workers 1 --timeout 120 app:app
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: remax-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+
+  # ── Bot Telegram ───────────────────────────────────────────────────────────
+  - type: worker
+    name: remax-bot
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python bot42.py
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: remax-db
+          property: connectionString
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: GOOGLE_DRIVE_FOLDER_ID
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        sync: false
+      - key: TELEGRAM_GROUP_ID
+        sync: false
+      - key: GOOGLE_CREDENTIALS_JSON
+        sync: false
+
+databases:
+
+  # ── PostgreSQL (Remax) ─────────────────────────────────────────────────────
+  - name: remax-db
+    plan: free
+    region: oregon
+    databaseName: remax
+    user: remax

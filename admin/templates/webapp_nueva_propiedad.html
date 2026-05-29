@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Nueva Propiedad</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: sans-serif; background: var(--tg-theme-bg-color, #f9fafb); color: var(--tg-theme-text-color, #111); }
+    input, select, textarea {
+      background: var(--tg-theme-secondary-bg-color, #fff);
+      color: var(--tg-theme-text-color, #111);
+      border: 1px solid #d1d5db;
+    }
+    label { color: var(--tg-theme-hint-color, #6b7280); }
+    .req { color: #ef4444; }
+
+    /* Preview fotos */
+    #preview-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    #preview-grid img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 2px solid #d1d5db; }
+    .foto-add-btn {
+      width: 72px; height: 72px; border-radius: 8px; border: 2px dashed #9ca3af;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; color: #9ca3af; cursor: pointer; flex-shrink: 0;
+      background: var(--tg-theme-secondary-bg-color, #fff);
+    }
+  </style>
+</head>
+<body class="p-4 pb-28">
+
+  <h1 class="text-base font-bold mb-1">🏠 Nueva Propiedad</h1>
+  <p class="text-xs mb-4" style="color:var(--tg-theme-hint-color,#6b7280)">Asesor: <strong>{{ nombre_asesor }}</strong></p>
+
+  <form id="form" enctype="multipart/form-data" class="space-y-4">
+    <input type="hidden" name="token" value="{{ token }}">
+    <!-- input file oculto — se abre al tocar el botón + -->
+    <input type="file" id="input-fotos" name="fotos" multiple accept="image/*" class="hidden"
+           onchange="agregarFotos(this.files)">
+    <!-- índice de la foto portada -->
+    <input type="hidden" name="portada_idx" id="portada_idx" value="0">
+
+    <!-- Clasificación -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">CLASIFICACIÓN <span class="req">*</span></label>
+      <div class="flex gap-4">
+        <label class="flex items-center gap-2 text-sm">
+          <input type="radio" name="clasificacion" value="I" checked onchange="toggleAgencia(this.value)"> Interno
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="radio" name="clasificacion" value="E" onchange="toggleAgencia(this.value)"> Externo
+        </label>
+      </div>
+    </div>
+
+    <!-- Propietario -->
+    <div>
+      <label id="label-propietario" class="block text-xs font-semibold mb-1">PROPIETARIO <span class="req">*</span></label>
+      <input type="text" name="propietario" id="input-propietario" required placeholder="Nombre del propietario"
+             class="w-full rounded-lg px-3 py-2 text-sm" style="text-transform:uppercase">
+    </div>
+
+
+    <!-- Tipo Operación -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">TIPO OPERACIÓN <span class="req">*</span></label>
+      <select name="tipo_op" required class="w-full rounded-lg px-3 py-2 text-sm">
+        <option value="">— Selecciona —</option>
+        {% for t in cat_tipos_op %}
+          <option value="{{ t.etiqueta|upper }}">{{ t.etiqueta|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Sector -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">SECTOR <span class="req">*</span></label>
+      <select name="sector" id="sector_sel" required class="w-full rounded-lg px-3 py-2 text-sm"
+              onchange="filtrarTiposProp(this.value)">
+        <option value="">— Selecciona —</option>
+        {% for s in cat_sectores %}
+          <option value="{{ s.etiqueta|upper }}">{{ s.etiqueta|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Tipo Propiedad -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">TIPO PROPIEDAD <span class="req">*</span></label>
+      <select name="tipo_prop" id="tipo_prop_sel" required class="w-full rounded-lg px-3 py-2 text-sm">
+        <option value="">— Selecciona sector primero —</option>
+      </select>
+    </div>
+
+    <!-- Área -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">ÁREA / COLONIA <span class="req">*</span></label>
+      <input type="text" name="area" required placeholder="Ej. Providencia, Zapopan…"
+             class="w-full rounded-lg px-3 py-2 text-sm" style="text-transform:uppercase">
+    </div>
+
+    <!-- Precio -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">PRECIO <span class="req">*</span></label>
+      <input type="number" name="precio" required placeholder="Ej. 2500000"
+             class="w-full rounded-lg px-3 py-2 text-sm">
+    </div>
+
+    <!-- M2 -->
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold mb-1">M² TERRENO</label>
+        <input type="number" step="0.01" name="m2t" placeholder="—"
+               class="w-full rounded-lg px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">M² CONSTRUCCIÓN</label>
+        <input type="number" step="0.01" name="m2c" placeholder="—"
+               class="w-full rounded-lg px-3 py-2 text-sm">
+      </div>
+    </div>
+
+    <!-- Descripción -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">DESCRIPCIÓN <span class="req">*</span></label>
+      <textarea name="descripcion" rows="3" required placeholder="Características, amenidades…"
+                class="w-full rounded-lg px-3 py-2 text-sm" style="text-transform:none"></textarea>
+    </div>
+
+    <!-- ── FOTOS ──────────────────────────────────────────── -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">📸 FOTOS</label>
+      <div id="preview-grid">
+        <div class="foto-add-btn" onclick="document.getElementById('input-fotos').click()" title="Agregar fotos">
+          ＋
+        </div>
+      </div>
+      <p class="text-xs mt-1" style="color:var(--tg-theme-hint-color,#9ca3af)">
+        Toca ＋ para agregar fotos.
+      </p>
+    </div>
+
+    <!-- ── UBICACIÓN ──────────────────────────────────────── -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">📍 UBICACIÓN (Google Maps)</label>
+      <div class="flex gap-2">
+        <input type="url" name="maps" id="maps-input"
+               placeholder="https://maps.google.com/… o usa el botón →"
+               class="flex-1 rounded-lg px-3 py-2 text-sm">
+        <button type="button" onclick="capturarUbicacion()"
+                id="btn-geo"
+                class="flex-shrink-0 bg-blue-500 text-white rounded-lg px-3 py-2 text-xs font-semibold active:bg-blue-700 transition">
+          📍 GPS
+        </button>
+      </div>
+      <p id="geo-status" class="text-xs mt-1" style="color:var(--tg-theme-hint-color,#9ca3af)"></p>
+      <!-- link visible al mapa tras capturar GPS -->
+      <a id="maps-link" href="#" target="_blank" class="hidden text-xs text-blue-600 underline mt-1 block">
+        🗺️ Ver en Google Maps
+      </a>
+    </div>
+
+    <!-- Links opcionales -->
+    <div>
+      <label class="block text-xs font-semibold mb-1">LINK SIR</label>
+      <input type="url" name="link_sir" placeholder="https://…"
+             class="w-full rounded-lg px-3 py-2 text-sm">
+    </div>
+
+  </form>
+
+  <!-- Botón fijo inferior -->
+  <div class="fixed bottom-0 left-0 right-0 p-4 border-t shadow-lg"
+       style="background:var(--tg-theme-bg-color,#f9fafb)">
+    <button id="btn-guardar" onclick="guardar()"
+            class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm active:bg-emerald-700 transition">
+      ✅ Guardar propiedad
+    </button>
+  </div>
+
+  <!-- Modal selección de portada -->
+  <div id="modal-portada" class="hidden fixed inset-0 z-50 flex flex-col"
+       style="background:rgba(0,0,0,0.85)">
+    <div class="p-4 text-center">
+      <p class="text-white font-bold text-base">📸 ¿Cuál es la foto de portada?</p>
+      <p class="text-gray-300 text-xs mt-1">Toca la foto que quieres como portada principal</p>
+    </div>
+    <div id="modal-grid"
+         class="flex-1 overflow-y-auto p-4 grid gap-3"
+         style="grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); align-content: start;">
+    </div>
+    <div class="p-4">
+      <button type="button" onclick="cerrarModalPortada()"
+              class="w-full bg-gray-600 text-white font-semibold py-3 rounded-xl text-sm">
+        ✖ Cancelar
+      </button>
+    </div>
+  </div>
+
+  <!-- Pantalla de éxito -->
+  <div id="pantalla-ok" class="hidden fixed inset-0 flex flex-col items-center justify-center gap-4 p-8"
+       style="background:var(--tg-theme-bg-color,#f9fafb)">
+    <span class="text-6xl">🎉</span>
+    <h2 class="text-lg font-bold text-center">¡Propiedad registrada!</h2>
+    <p id="msg-id" class="text-sm" style="color:var(--tg-theme-hint-color,#6b7280)"></p>
+    <p id="msg-fotos" class="text-sm" style="color:var(--tg-theme-hint-color,#6b7280)"></p>
+    <p class="text-xs text-center" style="color:var(--tg-theme-hint-color,#9ca3af)">
+      Puedes cerrar esta ventana.
+    </p>
+  </div>
+
+<script>
+// ── Catálogo tipos por sector ───────────────────────────────────
+const tiposPorSector = {};
+{% for t in cat_tipos_prop %}
+  (tiposPorSector["{{ t.sector|upper }}"] = tiposPorSector["{{ t.sector|upper }}"] || []).push("{{ t.etiqueta|upper }}");
+{% endfor %}
+
+function filtrarTiposProp(sector) {
+  const sel = document.getElementById("tipo_prop_sel");
+  const ops = tiposPorSector[sector] || [];
+  sel.innerHTML = ops.length
+    ? ops.map(v => `<option value="${v}">${v}</option>`).join("")
+    : '<option value="">— Sin tipos para este sector —</option>';
+}
+
+function toggleAgencia(val) {
+  const lbl   = document.getElementById("label-propietario");
+  const input = document.getElementById("input-propietario");
+  if (val === "E") {
+    lbl.innerHTML   = 'PROPIETARIO / AGENCIA <span class="req">*</span>';
+    input.placeholder = "Nombre del propietario o agencia";
+  } else {
+    lbl.innerHTML   = 'PROPIETARIO <span class="req">*</span>';
+    input.placeholder = "Nombre del propietario";
+  }
+}
+
+// ── Manejo de fotos ─────────────────────────────────────────────
+let archivosSeleccionados = [];
+let portadaIdx = 0;
+
+function agregarFotos(files) {
+  for (const file of files) {
+    archivosSeleccionados.push(file);
+  }
+  renderizarPreviews();
+  // Preguntar portada si hay más de una foto
+  if (archivosSeleccionados.length > 1) {
+    setTimeout(abrirModalPortada, 200);
+  } else if (archivosSeleccionados.length === 1) {
+    portadaIdx = 0;
+    document.getElementById("portada_idx").value = 0;
+  }
+}
+
+function renderizarPreviews() {
+  const grid = document.getElementById("preview-grid");
+  grid.innerHTML = '';
+
+  archivosSeleccionados.forEach((file, i) => {
+    const url     = URL.createObjectURL(file);
+    const wrapper = document.createElement("div");
+    wrapper.style.cssText = "position:relative;display:inline-block";
+
+    const img = document.createElement("img");
+    img.src   = url;
+    img.title = file.name;
+    img.style.border = i === portadaIdx ? "3px solid #f59e0b" : "2px solid #d1d5db";
+    img.style.borderRadius = "8px";
+    img.style.width = "72px";
+    img.style.height = "72px";
+    img.style.objectFit = "cover";
+
+    // Etiqueta PORTADA
+    if (i === portadaIdx) {
+      const badge = document.createElement("div");
+      badge.textContent = "PORTADA";
+      badge.style.cssText = "position:absolute;bottom:0;left:0;right:0;background:#f59e0b;color:white;font-size:8px;font-weight:bold;text-align:center;border-radius:0 0 6px 6px;padding:1px 0";
+      wrapper.appendChild(badge);
+    }
+
+    // Botón ✕ eliminar
+    const btnDel = document.createElement("button");
+    btnDel.type = "button";
+    btnDel.textContent = "✕";
+    btnDel.style.cssText = "position:absolute;top:-4px;right:-4px;background:#ef4444;color:white;border-radius:50%;width:18px;height:18px;font-size:10px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0";
+    btnDel.onclick = () => {
+      archivosSeleccionados.splice(i, 1);
+      if (portadaIdx >= archivosSeleccionados.length) portadaIdx = 0;
+      document.getElementById("portada_idx").value = portadaIdx;
+      renderizarPreviews();
+    };
+
+    wrapper.appendChild(img);
+    wrapper.appendChild(btnDel);
+    grid.appendChild(wrapper);
+  });
+
+  // Botón + agregar más
+  const addBtn = document.createElement("div");
+  addBtn.className = "foto-add-btn";
+  addBtn.textContent = "＋";
+  addBtn.onclick = () => document.getElementById("input-fotos").click();
+  grid.appendChild(addBtn);
+
+  // Botón "Cambiar portada" si hay fotos
+  if (archivosSeleccionados.length > 1) {
+    const btnPortada = document.createElement("button");
+    btnPortada.type = "button";
+    btnPortada.textContent = "⭐ Cambiar portada";
+    btnPortada.style.cssText = "margin-top:6px;width:100%;background:#f59e0b;color:white;border:none;border-radius:8px;padding:6px;font-size:12px;font-weight:bold;cursor:pointer";
+    btnPortada.onclick = abrirModalPortada;
+    // insertarlo fuera del grid, justo después
+    const parent = grid.parentElement;
+    const existing = parent.querySelector(".btn-cambiar-portada");
+    if (existing) existing.remove();
+    btnPortada.className = "btn-cambiar-portada";
+    parent.insertBefore(btnPortada, grid.nextSibling);
+  } else {
+    const existing = grid.parentElement.querySelector(".btn-cambiar-portada");
+    if (existing) existing.remove();
+  }
+}
+
+// ── Modal selección portada ──────────────────────────────────────
+function abrirModalPortada() {
+  const modal = document.getElementById("modal-portada");
+  const mgrid = document.getElementById("modal-grid");
+  mgrid.innerHTML = '';
+
+  archivosSeleccionados.forEach((file, i) => {
+    const url     = URL.createObjectURL(file);
+    const wrapper = document.createElement("div");
+    wrapper.style.cssText = "position:relative;cursor:pointer;border-radius:10px;overflow:hidden;border:" + (i === portadaIdx ? "3px solid #f59e0b" : "3px solid transparent");
+    wrapper.onclick = () => seleccionarPortada(i);
+
+    const img = document.createElement("img");
+    img.src = url;
+    img.style.cssText = "width:100%;aspect-ratio:1;object-fit:cover;display:block";
+
+    const lbl = document.createElement("div");
+    lbl.textContent = i === portadaIdx ? "⭐ PORTADA" : `Foto ${i + 1}`;
+    lbl.style.cssText = "text-align:center;font-size:11px;font-weight:bold;padding:4px;color:white;background:" + (i === portadaIdx ? "#f59e0b" : "rgba(0,0,0,0.5)");
+
+    wrapper.appendChild(img);
+    wrapper.appendChild(lbl);
+    mgrid.appendChild(wrapper);
+  });
+
+  modal.classList.remove("hidden");
+}
+
+function seleccionarPortada(i) {
+  portadaIdx = i;
+  document.getElementById("portada_idx").value = i;
+  document.getElementById("modal-portada").classList.add("hidden");
+  renderizarPreviews();
+}
+
+function cerrarModalPortada() {
+  document.getElementById("modal-portada").classList.add("hidden");
+}
+
+// ── Geolocalización ─────────────────────────────────────────────
+function capturarUbicacion() {
+  const btn    = document.getElementById("btn-geo");
+  const status = document.getElementById("geo-status");
+  const input  = document.getElementById("maps-input");
+  const link   = document.getElementById("maps-link");
+
+  if (!navigator.geolocation) {
+    status.textContent = "⚠️ Tu navegador no soporta geolocalización.";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "…";
+  status.textContent = "Obteniendo ubicación…";
+  link.classList.add("hidden");
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude.toFixed(6);
+      const lng = pos.coords.longitude.toFixed(6);
+      const url = `https://www.google.com/maps?q=${lat},${lng}`;
+      input.value = url;
+      status.textContent = `✅ Ubicación capturada (±${Math.round(pos.coords.accuracy)}m)`;
+      btn.disabled = false;
+      btn.textContent = "📍 GPS";
+      // Mostrar link y abrir mapa
+      link.href = url;
+      link.classList.remove("hidden");
+      window.open(url, "_blank");
+    },
+    (err) => {
+      status.textContent = "⚠️ No se pudo obtener la ubicación. Pega el link manualmente.";
+      btn.disabled = false;
+      btn.textContent = "📍 GPS";
+    },
+    { enableHighAccuracy: true, timeout: 15000 }
+  );
+}
+
+// ── Guardar ─────────────────────────────────────────────────────
+async function guardar() {
+  const btn  = document.getElementById("btn-guardar");
+  const form = document.getElementById("form");
+
+  // Validar obligatorios
+  for (const el of form.querySelectorAll("[required]")) {
+    if (!el.value.trim()) {
+      el.focus();
+      el.style.outline = "2px solid #ef4444";
+      setTimeout(() => el.style.outline = "", 2000);
+      return;
+    }
+  }
+
+  btn.disabled = true;
+  btn.textContent = "⏳ Subiendo propiedad…";
+
+  // Construir FormData con archivos actuales
+  const data = new FormData(form);
+  // Quitar los archivos del input original y usar los seleccionados
+  data.delete("fotos");
+  archivosSeleccionados.forEach(f => data.append("fotos", f));
+
+  try {
+    const res  = await fetch("/webapp/nueva-propiedad/submit", { method: "POST", body: data });
+    const json = await res.json();
+
+    if (json.ok) {
+      document.getElementById("msg-id").textContent    = `ID de propiedad: #${json.id}`;
+      document.getElementById("msg-fotos").textContent = json.fotos > 0
+        ? `📸 ${json.fotos} foto(s) subidas a Google Drive`
+        : "";
+      document.getElementById("pantalla-ok").classList.remove("hidden");
+      if (window.Telegram?.WebApp) window.Telegram.WebApp.close();
+    } else {
+      alert("❌ Error: " + (json.error || "desconocido"));
+      btn.disabled = false;
+      btn.textContent = "✅ Guardar propiedad";
+    }
+  } catch (e) {
+    alert("❌ Error de red: " + e.message);
+    btn.disabled = false;
+    btn.textContent = "✅ Guardar propiedad";
+  }
+}
+
+// ── Init Telegram WebApp ────────────────────────────────────────
+if (window.Telegram?.WebApp) {
+  Telegram.WebApp.ready();
+  Telegram.WebApp.expand();
+}
+</script>
+</body>
+</html>

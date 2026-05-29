@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Nuevo Prospecto{% endblock %}
+{% block heading %}Nuevo Prospecto{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <div class="bg-white rounded-xl border shadow-sm p-6">
+    <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">Datos del prospecto</h2>
+    <form method="POST">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        {% macro field(label, name, value='', type='text', required=false, placeholder='') %}
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">{{ label }}{% if required %} *{% endif %}</label>
+          <input type="{{ type }}" name="{{ name }}" value="{{ value }}"
+                 placeholder="{{ placeholder }}"
+                 {{ 'required' if required }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                 style="text-transform:{{ 'none' if type in ['url','number','tel'] else 'uppercase' }}">
+        </div>
+        {% endmacro %}
+
+        {{ field('Prospecto (nombre)', 'propietario', required=true) }}
+        {{ field('Teléfono', 'telefono', type='tel', placeholder='+52 33 1234 5678', required=true) }}
+
+        <!-- Asesor -->
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Asesor *</label>
+          {% if es_admin %}
+            <select name="asesor" required
+                    class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">— Selecciona asesor —</option>
+              {% for a in asesores %}
+                <option value="{{ a|upper }}" {{ 'selected' if a|upper == asesor_default|upper }}>
+                  {{ a|upper }}
+                </option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <input type="hidden" name="asesor" value="{{ asesor_default|upper }}">
+            <div class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-700 font-semibold">
+              {{ asesor_default|upper }}
+            </div>
+            <p class="text-xs text-gray-400 mt-0.5">Asignado automáticamente a tu usuario</p>
+          {% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Clasificación</label>
+          <select name="clasificacion"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="I" selected>I — Interna</option>
+            <option value="E">E — Externa</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Tipo Operación *</label>
+          <select name="tipo_op" required
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="">— Selecciona —</option>
+            {% for t in cat_tipos_op %}
+              <option value="{{ t.etiqueta|upper }}">{{ t.etiqueta|upper }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Sector *</label>
+          <select name="sector" id="sector_select" required
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  onchange="filtrarTiposProp(this.value)">
+            <option value="">— Selecciona —</option>
+            {% for s in cat_sectores %}
+              <option value="{{ s.etiqueta|upper }}">{{ s.etiqueta|upper }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Tipo Propiedad *</label>
+          <select name="tipo_prop" id="tipo_prop_select" required
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="">— Elige sector primero —</option>
+          </select>
+        </div>
+
+        {{ field('Área / Colonia', 'area', required=true) }}
+        {{ field('Precio máximo', 'precio', type='number', required=true) }}
+        {{ field('M² Terreno', 'm2t', type='number') }}
+        {{ field('M² Construcción', 'm2c', type='number') }}
+
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-gray-600 mb-1">Descripción / Notas *</label>
+          <textarea name="descripcion" rows="3" required
+                    class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    style="text-transform:none"></textarea>
+        </div>
+      </div>
+
+      <div class="mt-6 flex gap-3">
+        <button type="submit"
+                class="bg-navy text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-navy-dark transition">
+          Guardar prospecto
+        </button>
+        <a href="{{ url_for('prospectos') }}"
+           class="px-5 py-2 rounded-lg border text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+          Cancelar
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const tiposPorSector = {};
+{% for t in cat_tipos_prop %}
+  (tiposPorSector["{{ t.sector|upper }}"] = tiposPorSector["{{ t.sector|upper }}"] || [])
+    .push("{{ t.etiqueta|upper }}");
+{% endfor %}
+
+function filtrarTiposProp(sector) {
+  var sel = document.getElementById("tipo_prop_select");
+  var opciones = tiposPorSector[sector] || [];
+  sel.innerHTML = '<option value="">— Selecciona —</option>';
+  opciones.forEach(function(v) {
+    var opt = document.createElement("option");
+    opt.value = v; opt.textContent = v;
+    sel.appendChild(opt);
+  });
+}
+</script>
+{% endblock %}

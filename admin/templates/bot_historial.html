@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Historial Bot{% endblock %}
+{% block heading %}Historial de Conversaciones{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-xl border shadow-sm">
+  <div class="px-5 py-4 border-b flex items-center justify-between">
+    <h2 class="font-semibold text-gray-700 text-sm">Usuarios del bot</h2>
+    <span class="text-xs text-gray-400">{{ usuarios|length }} usuario(s)</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
+        <tr>
+          <th class="px-4 py-3 text-left">Usuario</th>
+          <th class="px-4 py-3 text-left">ID Telegram</th>
+          <th class="px-4 py-3 text-right">Interacciones</th>
+          <th class="px-4 py-3 text-left">Última actividad</th>
+          <th class="px-4 py-3"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for u in usuarios %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3 font-medium flex items-center gap-2">
+            <span class="w-8 h-8 rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center flex-shrink-0">
+              {{ (u.nombre or '?')[0]|upper }}
+            </span>
+            {{ u.nombre or '—' }}
+          </td>
+          <td class="px-4 py-3 font-mono text-xs text-gray-400">{{ u.user_id }}</td>
+          <td class="px-4 py-3 text-right font-semibold text-gray-700">{{ u.interacciones }}</td>
+          <td class="px-4 py-3 text-xs text-gray-400">{{ u.ultima or '—' }}</td>
+          <td class="px-4 py-3">
+            <a href="{{ url_for('bot_historial_usuario', user_id=u.user_id) }}"
+               class="text-xs text-blue-600 hover:underline whitespace-nowrap">Ver historial →</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="px-4 py-6 text-center text-gray-400">Sin registros en logs</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

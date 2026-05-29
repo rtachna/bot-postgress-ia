@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Logs{% endblock %}
+{% block heading %}Logs de actividad{% endblock %}
+
+{% block content %}
+<!-- Filtros -->
+<form method="GET" class="bg-white rounded-xl border shadow-sm p-4 mb-5 flex flex-wrap gap-3 items-end">
+  <div>
+    <label class="block text-xs text-gray-500 mb-1">Fecha</label>
+    <input type="date" name="fecha" value="{{ fecha }}"
+           class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+  </div>
+  <div class="flex-1 min-w-40">
+    <label class="block text-xs text-gray-500 mb-1">Nombre</label>
+    <input name="nombre" value="{{ nombre }}" placeholder="Filtrar por usuario…"
+           class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+  </div>
+  <button type="submit" class="bg-navy text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-navy-dark transition">
+    Filtrar
+  </button>
+  <a href="{{ url_for('logs') }}" class="text-sm text-gray-400 hover:text-gray-600 py-1.5">Limpiar</a>
+  <span class="text-xs text-gray-400 ml-auto self-center">{{ total }} registro{{ 's' if total != 1 }}</span>
+</form>
+
+<!-- Tabla -->
+<div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide border-b">
+        <tr>
+          <th class="px-4 py-3 text-left">Fecha</th>
+          <th class="px-4 py-3 text-left">Hora</th>
+          <th class="px-4 py-3 text-left">Usuario</th>
+          <th class="px-4 py-3 text-left">ID Telegram</th>
+          <th class="px-4 py-3 text-left">Acción</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for r in rows %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-2 text-xs text-gray-500 tabular-nums">
+            {{ r.fecha.strftime('%d-%b-%y').lower() if r.fecha else '—' }}
+          </td>
+          <td class="px-4 py-2 text-xs text-gray-400 tabular-nums font-mono">
+            {{ r.hora.strftime('%H:%M') if r.hora else '—' }}
+          </td>
+          <td class="px-4 py-2 font-medium">{{ r.nombre or '—' }}</td>
+          <td class="px-4 py-2 font-mono text-xs text-gray-400">{{ r.user_id or '—' }}</td>
+          <td class="px-4 py-2 text-gray-600">{{ r.accion or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="px-4 py-10 text-center text-gray-400">Sin registros</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="px-4 py-3 border-t flex items-center gap-2 text-sm">
+    {% if page > 1 %}
+      <a href="?page={{ page-1 }}&fecha={{ fecha }}&nombre={{ nombre }}"
+         class="px-3 py-1 rounded border hover:bg-gray-50">← Anterior</a>
+    {% endif %}
+    <span class="text-gray-500 mx-2">Página {{ page }} / {{ pages }}</span>
+    {% if page < pages %}
+      <a href="?page={{ page+1 }}&fecha={{ fecha }}&nombre={{ nombre }}"
+         class="px-3 py-1 rounded border hover:bg-gray-50">Siguiente →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

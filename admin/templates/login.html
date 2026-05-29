@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RMXLP-Bot</title>
+  <link rel="icon" type="image/jpeg" href="/images/globo nuevo.jpg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { text-transform: uppercase; }
+    input[type="password"], input[type="text"] { text-transform: none; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center" style="background-color:#1a1a2e;">
+  <div class="w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+
+    <!-- Logo -->
+    <div class="flex flex-col items-center py-10 px-6" style="background-color:#F0EDE8;">
+      <img src="/images/globo nuevo.jpg" alt="Logo" class="w-36 h-36 object-contain drop-shadow-md">
+      <p class="mt-3 text-sm font-bold tracking-widest" style="color:#003DA5;">REMAX LAS PALMAS</p>
+      <p class="mt-1 text-xs font-semibold tracking-widest text-gray-500">BOT RMXLP</p>
+    </div>
+
+    <!-- Formulario -->
+    <div class="bg-white px-8 py-7">
+      <h1 class="text-center text-lg font-bold text-gray-800 mb-1">Panel de Administración</h1>
+      <p class="text-center text-xs text-gray-400 mb-5">Acceso restringido</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="mb-4 px-3 py-2 rounded bg-red-50 border border-red-300 text-red-700 text-sm">{{ msg }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" autocomplete="off">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Usuario</label>
+        <input type="text" name="usuario" autofocus required autocomplete="username"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3">
+
+        <label class="block text-xs font-medium text-gray-600 mb-1">Contraseña</label>
+        <input type="password" name="password" required autocomplete="current-password"
+               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4">
+
+        <button type="submit"
+                class="w-full py-2 rounded-lg font-semibold text-sm text-white transition"
+                style="background-color:#003DA5;"
+                onmouseover="this.style.backgroundColor='#002d7a'"
+                onmouseout="this.style.backgroundColor='#003DA5'">
+          Entrar
+        </button>
+      </form>
+    </div>
+
+  </div>
+</body>
+</html>

@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+{% block title %}Editar Propiedad #{{ row.id }}{% endblock %}
+{% block heading %}Editar Propiedad — ID {{ row.id }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+
+  <!-- Formulario principal -->
+  <div class="bg-white rounded-xl border shadow-sm p-6">
+    <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">Datos de la propiedad</h2>
+    <form method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="_back" value="{{ back }}">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        {% macro field(label, name, value, type='text', required=false) %}
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">{{ label }}{% if required %} *{% endif %}</label>
+          <input type="{{ type }}" name="{{ name }}" value="{{ value or '' }}"
+                 {{ 'required' if required }}
+                 class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        {% endmacro %}
+
+        {{ field('Propietario', 'propietario', row.propietario, required=true) }}
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Asesor *</label>
+          {% if es_admin %}
+            <select name="asesor" required
+                    class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">— Selecciona asesor —</option>
+              {% for a in asesores %}
+                <option value="{{ a|upper }}" {{ 'selected' if row.asesor and row.asesor|upper == a|upper }}>{{ a|upper }}</option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <input type="hidden" name="asesor" value="{{ row.asesor|upper if row.asesor else '' }}">
+            <div class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-gray-50 text-gray-700 font-semibold">
+              {{ row.asesor|upper if row.asesor else '—' }}
+            </div>
+            <p class="text-xs text-gray-400 mt-0.5">Solo administradores pueden cambiar el asesor</p>
+          {% endif %}
+        </div>
+        {{ field('Área / Colonia', 'area', row.area) }}
+        {{ field('Precio', 'precio', row.precio, type='number') }}
+        {{ field('M² Terreno', 'm2t', row.m2t, type='number') }}
+        {{ field('M² Construcción', 'm2c', row.m2c, type='number') }}
+        {{ field('Link Maps', 'maps', row.maps) }}
+        {{ field('Link Drive', 'link_drive', row.link_drive) }}
+        {{ field('Link SIR', 'link_sir', row.link_sir) }}
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Tipo Operación *</label>
+          <select name="tipo_op" required
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            {% for t in cat_tipos_op %}
+              <option value="{{ t.etiqueta|upper }}" {{ 'selected' if row.tipo_op|upper == t.etiqueta|upper }}>{{ t.etiqueta|upper }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Sector *</label>
+          <select name="sector" id="sector_select" required
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  onchange="filtrarTiposProp(this.value)">
+            {% for s in cat_sectores %}
+              <option value="{{ s.etiqueta|upper }}" {{ 'selected' if row.sector|upper == s.etiqueta|upper }}>{{ s.etiqueta|upper }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Tipo Propiedad *</label>
+          <select name="tipo_prop" id="tipo_prop_select" required
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            {% for t in cat_tipos_prop %}
+              {% if t.sector|upper == row.sector|upper %}
+                <option value="{{ t.etiqueta|upper }}" {{ 'selected' if row.tipo_prop and row.tipo_prop|upper == t.etiqueta|upper }}>{{ t.etiqueta|upper }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Clasificación</label>
+          <select name="clasificacion"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="I" {{ 'selected' if row.clasificacion == 'I' }}>I — Interna</option>
+            <option value="E" {{ 'selected' if row.clasificacion == 'E' }}>E — Externa</option>
+          </select>
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-gray-600 mb-1">Descripción</label>
+          <textarea name="descripcion" rows="3"
+                    class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">{{ row.descripcion or '' }}</textarea>
+        </div>
+
+        <!-- ── Foto de portada ── -->
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-gray-600 mb-2">⭐ Foto de portada</label>
+          <div class="flex items-start gap-4 p-3 bg-amber-50 border border-amber-200 rounded-xl">
+            <!-- Miniatura actual -->
+            <div class="flex-shrink-0">
+              <img id="portada-preview"
+                   src="{{ row.foto_portada or '' }}"
+                   alt="Portada"
+                   style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:3px solid #f59e0b;{{ 'display:none' if not row.foto_portada else '' }}"
+                   onerror="this.style.display='none';document.getElementById('portada-ph').style.display='flex'">
+              <div id="portada-ph"
+                   style="width:96px;height:96px;border-radius:8px;border:2px dashed #d97706;background:#fef3c7;align-items:center;justify-content:center;font-size:28px;display:{{ 'none' if row.foto_portada else 'flex' }}">
+                📷
+              </div>
+            </div>
+            <!-- Selector -->
+            <div class="flex-1">
+              <p id="portada-label" class="text-xs text-amber-700 font-semibold mb-2">
+                {{ 'Portada actual' if row.foto_portada else 'Sin portada asignada' }}
+              </p>
+              <button type="button" onclick="abrirModalPortada()"
+                      class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                ⭐ Elegir foto portada
+              </button>
+              <p class="text-xs text-gray-400 mt-1" style="text-transform:none">
+                Elige cualquier foto de la carpeta MARCA como portada
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Subir fotos ── -->
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-gray-600 mb-1">📷 Subir fotos</label>
+          <div class="border-2 border-dashed border-gray-200 rounded-xl p-4 bg-gray-50">
+            <input type="file" name="fotos" id="fotos-input" multiple accept="image/*"
+                   class="hidden" onchange="mostrarPreviews(this)">
+            <label for="fotos-input"
+                   class="cursor-pointer flex flex-col items-center gap-1 text-gray-400 hover:text-navy transition">
+              <span class="text-3xl">📷</span>
+              <span class="text-xs font-semibold uppercase">Seleccionar fotos</span>
+              <span class="text-xs font-normal" style="text-transform:none">
+                Se guardarán en Drive — ORIGINAL (sin editar) y MARCA (con marca de agua)
+              </span>
+            </label>
+            {% if row.link_drive %}
+            <p class="text-center mt-2 text-xs" style="text-transform:none">
+              <a href="{{ row.link_drive }}" target="_blank"
+                 class="text-blue-600 hover:underline">📁 Ver carpeta Drive</a>
+            </p>
+            {% endif %}
+            <div id="foto-previews" class="flex flex-wrap gap-3 mt-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 flex flex-wrap gap-3 items-center">
+        <button type="submit"
+                class="bg-navy text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-navy-dark transition">
+          Guardar cambios
+        </button>
+        <a href="{{ url_for('propiedades') }}"
+           class="px-5 py-2 rounded-lg border text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+          Cancelar
+        </a>
+        {% if row.status|upper not in ['VENDIDA','RENTADA','BAJA'] %}
+        <a href="{{ url_for('cerrar_propiedad', id=row.id) }}"
+           class="ml-auto px-5 py-2 rounded-lg text-sm font-semibold transition
+                  bg-green-600 text-white hover:bg-green-700">
+          🏁 Cerrar / Dar de Baja
+        </a>
+        {% else %}
+        <span class="ml-auto px-3 py-1.5 rounded-lg text-xs font-bold
+               {{ 'bg-green-100 text-green-800' if row.status|upper in ['VENDIDA','RENTADA'] else 'bg-red-100 text-red-800' }}">
+          {{ row.status|upper }}{% if row.motivo_baja %} — {{ row.motivo_baja }}{% endif %}
+        </span>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Sección de notas / historial -->
+  <div class="bg-white rounded-xl border shadow-sm p-6">
+    <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">📋 Historial de notas</h2>
+
+    <!-- Agregar nota -->
+    <form method="POST" action="{{ url_for('agregar_nota_propiedad', id=row.id) }}" class="mb-5">
+      <div class="flex gap-2">
+        <textarea name="texto" rows="2" placeholder="Escribe una nota o actualización sobre esta propiedad…"
+                  required
+                  class="flex-1 border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  style="text-transform:none"></textarea>
+        <button type="submit"
+                class="self-end bg-navy text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-navy-dark transition whitespace-nowrap">
+          + Agregar
+        </button>
+      </div>
+    </form>
+
+    <!-- Timeline de notas -->
+    {% if notas %}
+    <div class="space-y-3">
+      {% for n in notas %}
+      <div class="flex gap-3 group">
+        <div class="flex-shrink-0 w-8 h-8 rounded-full bg-navy text-white flex items-center justify-center text-xs font-bold">
+          {{ (n.autor or 'S')[0]|upper }}
+        </div>
+        <div class="flex-1 bg-gray-50 rounded-lg px-4 py-3 border border-gray-100">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-semibold text-gray-700">{{ n.autor or 'Sistema' }}</span>
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-gray-400 tabular-nums">
+                {{ n.fecha.strftime('%d/%m/%Y %H:%M') if n.fecha else '—' }}
+              </span>
+              <form method="POST"
+                    action="{{ url_for('eliminar_nota_propiedad', id=row.id, nota_id=n.id) }}"
+                    onsubmit="return confirm('¿Eliminar esta nota?')"
+                    class="opacity-0 group-hover:opacity-100 transition">
+                <button class="text-red-400 hover:text-red-600 text-xs">✕</button>
+              </form>
+            </div>
+          </div>
+          <p class="text-sm text-gray-700" style="text-transform:none; white-space:pre-wrap">{{ n.texto }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-gray-400 text-center py-6">Aún no hay notas para esta propiedad.</p>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+// ── Mapa sector → tipos de propiedad ──────────────────────────────────────
+const tiposPorSector = {};
+{% for t in cat_tipos_prop %}
+  (tiposPorSector["{{ t.sector|upper }}"] = tiposPorSector["{{ t.sector|upper }}"] || [])
+    .push("{{ t.etiqueta|upper }}");
+{% endfor %}
+
+const currentTipo = "{{ row.tipo_prop|upper if row.tipo_prop else '' }}";
+
+function filtrarTiposProp(sector) {
+  const sel = document.getElementById("tipo_prop_select");
+  const opciones = tiposPorSector[sector] || [];
+  sel.innerHTML = "";
+  opciones.forEach(v => {
+    const opt = document.createElement("option");
+    opt.value = v;
+    opt.textContent = v;
+    if (v === currentTipo) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const sectorSel = document.getElementById("sector_select");
+  if (sectorSel) filtrarTiposProp(sectorSel.value);
+});
+
+// ── Vista previa de fotos a subir (sin selección de portada) ──────────────
+function mostrarPreviews(input) {
+  var container = document.getElementById('foto-previews');
+  container.innerHTML = '';
+  Array.from(input.files).forEach(function(file) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.cssText = 'width:80px;height:80px;object-fit:cover;border-radius:6px;border:2px solid #e5e7eb';
+      img.title = file.name;
+      container.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── Modal para elegir portada desde MARCA ────────────────────────────────
+const PROP_ID = {{ row.id }};
+
+function abrirModalPortada() {
+  document.getElementById('modal-portada').style.display = 'block';
+  document.getElementById('modal-grid').innerHTML = '';
+  var status = document.getElementById('modal-status');
+  status.textContent = 'Cargando fotos de la carpeta MARCA…';
+  status.style.color = '#6b7280';
+  document.getElementById('modal-link-marca').style.display = 'none';
+
+  fetch('/propiedades/' + PROP_ID + '/fotos-marca')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.link_marca) {
+        var link = document.getElementById('modal-link-marca');
+        link.href = data.link_marca;
+        link.style.display = 'inline';
+      }
+      var grid = document.getElementById('modal-grid');
+      if (data.error && !data.fotos) {
+        status.textContent = 'Error: ' + data.error;
+        status.style.color = '#dc2626';
+        return;
+      }
+      if (!data.fotos || data.fotos.length === 0) {
+        status.textContent = 'No hay fotos en MARCA todavía. Sube fotos primero y luego elige la portada.';
+        return;
+      }
+      status.textContent = 'Haz clic en la foto que quieres usar como portada:';
+      data.fotos.forEach(function(foto) {
+        var wrap = document.createElement('div');
+        wrap.style.cssText = 'cursor:pointer;text-align:center;';
+        var img = document.createElement('img');
+        img.src = foto.thumb;
+        img.alt = foto.name;
+        img.style.cssText = 'width:100px;height:100px;object-fit:cover;border-radius:8px;border:2px solid #e5e7eb;transition:border-color 0.15s,transform 0.15s;display:block;';
+        img.onerror = function() { this.src = foto.url; };
+        img.onmouseover = function() {
+          this.style.borderColor = '#f59e0b';
+          this.style.transform = 'scale(1.05)';
+        };
+        img.onmouseout = function() {
+          this.style.borderColor = '#e5e7eb';
+          this.style.transform = 'scale(1)';
+        };
+        var label = document.createElement('span');
+        label.textContent = foto.name;
+        label.style.cssText = 'display:block;font-size:9px;color:#6b7280;margin-top:3px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        wrap.appendChild(img);
+        wrap.appendChild(label);
+        wrap.addEventListener('click', function() { seleccionarPortadaModal(foto.id, foto.url, img); });
+        grid.appendChild(wrap);
+      });
+    })
+    .catch(function(e) {
+      status.textContent = 'Error al conectar con Drive: ' + e.message;
+      status.style.color = '#dc2626';
+    });
+}
+
+function cerrarModalPortada() {
+  document.getElementById('modal-portada').style.display = 'none';
+}
+
+function seleccionarPortadaModal(fileId, url, imgEl) {
+  var status = document.getElementById('modal-status');
+  status.textContent = 'Guardando portada…';
+  status.style.color = '#d97706';
+  if (imgEl) { imgEl.style.borderColor = '#f59e0b'; imgEl.style.transform = 'scale(1.05)'; }
+
+  fetch('/propiedades/' + PROP_ID + '/set-portada', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ file_id: fileId })
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        var prev = document.getElementById('portada-preview');
+        var ph   = document.getElementById('portada-ph');
+        prev.src = data.url;
+        prev.style.display = 'block';
+        if (ph) ph.style.display = 'none';
+        document.getElementById('portada-label').textContent = 'Portada actualizada ✓';
+        cerrarModalPortada();
+      } else {
+        status.textContent = 'Error: ' + (data.error || 'desconocido');
+        status.style.color = '#dc2626';
+      }
+    })
+    .catch(function(e) {
+      status.textContent = 'Error: ' + e.message;
+      status.style.color = '#dc2626';
+    });
+}
+</script>
+
+<!-- ── Modal de selección de portada ──────────────────────────────────── -->
+<div id="modal-portada"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;overflow-y:auto;padding:20px"
+     onclick="if(event.target===this)cerrarModalPortada()">
+  <div style="background:#fff;border-radius:12px;max-width:700px;margin:0 auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <h3 style="font-size:15px;font-weight:700;color:#1f2937;margin:0">⭐ Elegir foto de portada</h3>
+      <button type="button" onclick="cerrarModalPortada()"
+              style="color:#9ca3af;font-size:20px;background:none;border:none;cursor:pointer;line-height:1">✕</button>
+    </div>
+    <p id="modal-status" style="font-size:12px;color:#6b7280;margin-bottom:12px;text-transform:none"></p>
+    <div id="modal-grid" style="display:flex;flex-wrap:wrap;gap:12px;min-height:40px"></div>
+    <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
+      <a id="modal-link-marca" href="#" target="_blank"
+         style="display:none;font-size:11px;color:#2563eb;text-decoration:none">
+        📁 Abrir carpeta MARCA en Drive
+      </a>
+      <button type="button" onclick="cerrarModalPortada()"
+              style="margin-left:auto;background:#e5e7eb;color:#374151;border:none;border-radius:8px;padding:7px 18px;font-size:13px;font-weight:600;cursor:pointer">
+        Cancelar
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}

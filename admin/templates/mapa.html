@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Mapa de Propiedades{% endblock %}
+{% block heading %}Mapa de Propiedades{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block filter_bar %}
+<div class="sticky top-[57px] z-10 bg-gray-50 border-b shadow-sm px-6 py-3">
+<form method="GET" class="bg-white rounded-xl border shadow-sm p-4">
+  <!-- Fila 1 -->
+  <div class="flex flex-wrap gap-3 items-end">
+    <div class="flex-1 min-w-48">
+      <label class="block text-xs text-gray-500 mb-1">Búsqueda general</label>
+      <input name="q" value="{{ f.q }}" placeholder="Texto libre, comentarios, área…"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+             style="text-transform:uppercase">
+    </div>
+    <div class="w-24">
+      <label class="block text-xs text-gray-500 mb-1">ID</label>
+      <input name="id_busq" value="{{ f.id_busq }}" placeholder="123" type="number"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Operación</label>
+      <select name="tipo_op" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="">Todas</option>
+        {% for t in cat_tipos_op %}
+          <option value="{{ t.etiqueta|upper }}" {{ 'selected' if f.tipo_op==t.etiqueta|upper }}>{{ t.etiqueta|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Sector</label>
+      <select name="sector" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="">Todos</option>
+        {% for s in cat_sectores %}
+          <option value="{{ s.etiqueta|upper }}" {{ 'selected' if f.sector==s.etiqueta|upper }}>{{ s.etiqueta|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Status</label>
+      <select name="status" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="">Sin baja</option>
+        {% for s in ['ACTIVO','BAJA','VENDIDO','RENTADO'] %}
+          <option value="{{ s }}" {{ 'selected' if f.status==s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Clas.</label>
+      <select name="clasificacion" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="TODAS" {{ 'selected' if f.clasificacion=='TODAS' }}>Todas</option>
+        <option value="I" {{ 'selected' if f.clasificacion=='I' }}>I — Interna</option>
+        <option value="E" {{ 'selected' if f.clasificacion=='E' }}>E — Externa</option>
+      </select>
+    </div>
+  </div>
+  <!-- Fila 2 -->
+  <div class="flex flex-wrap gap-3 items-end mt-3">
+    <div class="w-36">
+      <label class="block text-xs text-gray-500 mb-1">Tipo propiedad</label>
+      <input name="tipo_prop" value="{{ f.tipo_prop }}" placeholder="CASA, LOCAL…"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+             style="text-transform:uppercase">
+    </div>
+    <div class="w-36">
+      <label class="block text-xs text-gray-500 mb-1">Área / Colonia</label>
+      <input name="area" value="{{ f.area }}" placeholder="CUMBRES…"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+             style="text-transform:uppercase">
+    </div>
+    <div class="w-36">
+      <label class="block text-xs text-gray-500 mb-1">Precio <span class="text-gray-400 font-normal">(±30%)</span></label>
+      <input name="precio" value="{{ f.precio }}" placeholder="2500000" type="number"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+    <div class="w-28">
+      <label class="block text-xs text-gray-500 mb-1">M²T <span class="text-gray-400 font-normal">(±20%)</span></label>
+      <input name="m2t" value="{{ f.m2t }}" placeholder="200" type="number"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+    <div class="w-28">
+      <label class="block text-xs text-gray-500 mb-1">M²C <span class="text-gray-400 font-normal">(±20%)</span></label>
+      <input name="m2c" value="{{ f.m2c }}" placeholder="150" type="number"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+    <div class="flex gap-2 ml-auto">
+      <button type="submit" class="bg-navy text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-navy-dark transition">
+        Filtrar
+      </button>
+      <a href="{{ url_for('mapa') }}" class="px-4 py-1.5 rounded-lg border text-sm text-gray-500 hover:bg-gray-50 transition">
+        Limpiar
+      </a>
+      <span class="text-xs text-gray-400 self-center ml-2">
+        {{ total }} en mapa{% if sin_geo %} · <span class="text-amber-500">{{ sin_geo }} sin coords</span>{% endif %}
+      </span>
+    </div>
+  </div>
+</form>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-4">
+
+  <!-- Leyenda -->
+  <div class="flex flex-wrap gap-4 items-center bg-white rounded-xl border shadow-sm px-5 py-3 text-xs font-semibold uppercase">
+    <span class="text-gray-400 font-normal mr-1">Tipo operación:</span>
+    <span class="flex items-center gap-1.5">
+      <span style="display:inline-block;width:13px;height:13px;border-radius:50%;background:#C8102E"></span>VENTA
+    </span>
+    <span class="flex items-center gap-1.5">
+      <span style="display:inline-block;width:13px;height:13px;border-radius:50%;background:#003DA5"></span>RENTA
+    </span>
+    <span class="flex items-center gap-1.5">
+      <span style="display:inline-block;width:13px;height:13px;border-radius:50%;background:#8b5cf6"></span>VENTA/RENTA
+    </span>
+    <span class="flex items-center gap-1.5">
+      <span style="display:inline-block;width:13px;height:13px;border-radius:50%;background:#f59e0b"></span>OTRO
+    </span>
+    <span class="ml-auto text-gray-400 font-normal">
+      {{ total }} propiedad{{ 'es' if total != 1 }} ubicadas{% if sin_geo %} · {{ sin_geo }} sin coordenadas{% endif %}
+    </span>
+  </div>
+
+  <!-- Mapa -->
+  <div id="map" style="height:calc(100vh - 310px);min-height:450px;border-radius:0.75rem;border:1px solid #e5e7eb;box-shadow:0 1px 3px rgba(0,0,0,.1);"></div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var propiedades = {{ propiedades | tojson }};
+  var esAdmin = {{ 'true' if es_admin else 'false' }};
+
+  var map = L.map('map');
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+
+  function getColor(tipoOp) {
+    var t = (tipoOp || '').toUpperCase();
+    if (t.indexOf('VENTA') >= 0 && t.indexOf('RENTA') >= 0) return '#8b5cf6';
+    if (t.indexOf('VENTA') >= 0) return '#C8102E';
+    if (t.indexOf('RENTA') >= 0) return '#003DA5';
+    return '#f59e0b';
+  }
+
+  function makeIcon(tipoOp) {
+    var color = getColor(tipoOp);
+    var html = '<div style="position:relative;width:28px;height:36px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">'
+      + '<svg viewBox="0 0 28 36" width="28" height="36" xmlns="http://www.w3.org/2000/svg">'
+      + '<path d="M14 0 C6.3 0 0 6.3 0 14 C0 24.5 14 36 14 36 C14 36 28 24.5 28 14 C28 6.3 21.7 0 14 0Z" fill="' + color + '" stroke="white" stroke-width="1.5"/>'
+      + '<circle cx="14" cy="13.5" r="8" fill="white" opacity="0.93"/>'
+      + '</svg>'
+      + '<div style="position:absolute;top:5px;left:50%;transform:translateX(-50%);font-size:6px;font-weight:900;color:' + color + ';font-family:Arial,sans-serif;letter-spacing:-0.3px;line-height:1.1;text-align:center;white-space:nowrap">'
+      + 'RE<br>MAX'
+      + '</div>'
+      + '</div>';
+    return L.divIcon({ className: '', html: html, iconSize: [28,36], iconAnchor: [14,36], popupAnchor: [0,-38] });
+  }
+
+  function fmtPrecio(p) {
+    if (!p) return '—';
+    return '$' + Number(p).toLocaleString('es-MX', { maximumFractionDigits: 0 });
+  }
+
+  var bounds = [];
+
+  propiedades.forEach(function(p) {
+    var marker = L.marker([p.lat, p.lng], { icon: makeIcon(p.tipo_op) });
+    var tipoOp   = (p.tipo_op   || '—').toUpperCase();
+    var sector   = (p.sector    || '—').toUpperCase();
+    var tipoProp = (p.tipo_prop || '—').toUpperCase();
+    var area     = (p.area      || '—').toUpperCase();
+    var asesor   = (p.asesor    || '—').toUpperCase();
+    var propiet  = (p.propietario || '').toUpperCase();
+
+    marker.bindPopup(
+      '<div style="min-width:210px;font-family:Arial,sans-serif;font-size:12px;text-transform:uppercase">'
+      + '<div style="font-weight:800;font-size:13px;margin-bottom:6px;color:#003DA5">#' + p.id + ' — ' + propiet + '</div>'
+      + '<table style="width:100%;border-collapse:collapse">'
+      + '<tr><td style="color:#888;padding:2px 4px 2px 0;width:80px">Op.</td><td style="font-weight:600">' + tipoOp + '</td></tr>'
+      + '<tr><td style="color:#888;padding:2px 4px 2px 0">Tipo</td><td>' + tipoProp + '</td></tr>'
+      + '<tr><td style="color:#888;padding:2px 4px 2px 0">Sector</td><td>' + sector + '</td></tr>'
+      + '<tr><td style="color:#888;padding:2px 4px 2px 0">Área</td><td>' + area + '</td></tr>'
+      + '<tr><td style="color:#888;padding:2px 4px 2px 0">Asesor</td><td>' + asesor + '</td></tr>'
+      + '<tr><td style="color:#888;padding:2px 4px 2px 0">Precio</td><td style="font-weight:700;color:#059669">' + fmtPrecio(p.precio) + '</td></tr>'
+      + '</table>'
+      + '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">'
+      + (esAdmin ? '<a href="/propiedades/' + p.id + '/editar" style="background:#003DA5;color:white;padding:3px 10px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:600">✏️ Editar</a>' : '')
+      + (p.link_sir ? '<a href="' + p.link_sir + '" target="_blank" style="background:#C8102E;color:white;padding:3px 10px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:600">🏠 SIR</a>' : '')
+      + '</div>'
+      + '</div>',
+      { maxWidth: 280 }
+    );
+
+    marker.addTo(map);
+    bounds.push([p.lat, p.lng]);
+  });
+
+  if (bounds.length === 0) {
+    map.setView([25.79, -109.01], 12);
+  } else if (bounds.length === 1) {
+    map.setView(bounds[0], 15);
+  } else {
+    map.fitBounds(bounds, { padding: [40, 40] });
+  }
+}());
+</script>
+{% endblock %}

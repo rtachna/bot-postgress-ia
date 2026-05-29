@@ -1,0 +1,11 @@
+python-telegram-bot
+Pillow
+reportlab
+google-api-python-client
+google-auth
+google-auth-oauthlib
+psycopg2-binary
+flask>=3.0
+gunicorn>=21.0
+
+

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Cierres de Operaciones{% endblock %}
+{% block heading %}🤝 Cierres de Operaciones{% endblock %}
+
+{% block filter_bar %}
+<div class="sticky top-[57px] z-10 bg-gray-50 border-b shadow-sm px-6 py-3">
+  <form method="GET" class="flex flex-wrap gap-3 items-end">
+
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Asesor</label>
+      <select name="asesor" onchange="this.form.submit()"
+              class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        <option value="">Todos</option>
+        {% for a in asesores_c %}
+          <option value="{{ a }}" {{ 'selected' if asesor_sel == a }}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Tipo operación</label>
+      <select name="tipo_op" onchange="this.form.submit()"
+              class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        <option value="">Todas</option>
+        {% for t in cat_tipos_op %}
+          <option value="{{ t.etiqueta|upper }}" {{ 'selected' if tipo_sel == t.etiqueta|upper }}>{{ t.etiqueta|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Mes</label>
+      <select name="mes" onchange="this.form.submit()"
+              class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+        <option value="">Todos</option>
+        {% for m in meses_c %}
+          <option value="{{ m }}" {{ 'selected' if mes_sel == m }}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <a href="{{ url_for('cierres') }}"
+       class="px-4 py-1.5 rounded-lg border text-sm text-gray-500 hover:bg-gray-50 transition self-end">
+      Limpiar
+    </a>
+
+    <!-- Totales -->
+    <div class="ml-auto flex gap-6 items-center self-end">
+      <div class="text-right">
+        <p class="text-xs text-gray-400">Operaciones</p>
+        <p class="text-lg font-bold text-gray-700">{{ rows|length }}</p>
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-gray-400">Monto total</p>
+        <p class="text-lg font-bold text-emerald-700">
+          ${{ '{:,.0f}'.format(total_monto) if total_monto else '—' }}
+        </p>
+      </div>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block content %}
+
+{% if rows %}
+<div class="space-y-3">
+  {% for r in rows %}
+  <div class="bg-white rounded-xl border shadow-sm p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+
+    <!-- Fecha + tipo -->
+    <div class="flex-shrink-0 text-center w-24">
+      <p class="text-xs text-gray-400">{{ r.fecha_cierre.strftime('%d %b') if r.fecha_cierre else '—' }}</p>
+      <p class="text-xs text-gray-300">{{ r.fecha_cierre.strftime('%Y') if r.fecha_cierre else '' }}</p>
+      <span class="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full
+                   {{ 'bg-brand/10 text-brand' if 'VENTA' in (r.tipo_op or '') else 'bg-navy/10 text-navy' }}">
+        {{ r.tipo_op or '—' }}
+      </span>
+    </div>
+
+    <!-- Prospecto → Propiedad -->
+    <div class="flex-1 min-w-0">
+      <div class="flex flex-wrap items-center gap-1 text-sm font-semibold text-gray-800 mb-1">
+        {% if r.pros_id %}
+          <a href="{{ url_for('editar_prospecto', id=r.pros_id) }}"
+             class="text-navy hover:underline">🧲 {{ r.pros_nombre|upper or 'Prospecto #'~r.pros_id }}</a>
+        {% else %}
+          <span class="text-gray-400">Sin prospecto</span>
+        {% endif %}
+        <span class="text-gray-300 mx-1">→</span>
+        {% if r.prop_id %}
+          <a href="{{ url_for('editar_propiedad', id=r.prop_id) }}"
+             class="text-gray-700 hover:underline">
+            🏠 #{{ r.prop_id }} {{ r.prop_propietario|upper if r.prop_propietario }}
+            {% if r.prop_area %} — {{ r.prop_area|upper }}{% endif %}
+            {% if r.prop_tipo %} ({{ r.prop_tipo|upper }}){% endif %}
+          </a>
+        {% elif r.propiedad_ext %}
+          <span class="text-gray-500">🏠 {{ r.propiedad_ext|upper }} <em class="text-xs font-normal">(externa)</em></span>
+        {% else %}
+          <span class="text-gray-300">Sin propiedad vinculada</span>
+        {% endif %}
+      </div>
+
+      <div class="flex flex-wrap gap-3 text-xs text-gray-500">
+        {% if r.asesor %}
+        <span>👤 {{ r.asesor|upper }}</span>
+        {% endif %}
+        {% if r.notas %}
+        <span class="text-gray-400 italic" style="text-transform:none">{{ r.notas[:80] }}{% if r.notas|length > 80 %}…{% endif %}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Precio -->
+    <div class="flex-shrink-0 text-right">
+      {% if r.precio_cierre %}
+      <p class="text-lg font-bold text-emerald-700">${{ '{:,.0f}'.format(r.precio_cierre) }}</p>
+      {% else %}
+      <p class="text-sm text-gray-300">Sin precio</p>
+      {% endif %}
+    </div>
+
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="bg-white rounded-xl border shadow-sm p-12 text-center">
+  <p class="text-4xl mb-3">🤝</p>
+  <p class="text-gray-400 text-sm">No hay cierres registrados aún.</p>
+  <p class="text-gray-300 text-xs mt-1">Los cierres se registran desde la edición de un prospecto.</p>
+</div>
+{% endif %}
+
+{% endblock %}

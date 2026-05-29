@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Cerrar Operación — #{{ pros.id }}{% endblock %}
+{% block heading %}🤝 Cerrar Operación — {{ pros.propietario|upper }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+
+  <!-- Resumen del prospecto -->
+  <div class="bg-white rounded-xl border shadow-sm p-5">
+    <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Datos del prospecto</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+      <div>
+        <p class="text-xs text-gray-400">Prospecto</p>
+        <p class="font-semibold">{{ pros.propietario|upper or '—' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400">Asesor</p>
+        <p class="font-semibold">{{ pros.asesor|upper or '—' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400">Operación</p>
+        <p class="font-semibold">{{ pros.tipo_op|upper or '—' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400">Sector</p>
+        <p>{{ pros.sector|upper or '—' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400">Tipo propiedad</p>
+        <p>{{ pros.tipo_prop|upper or '—' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400">Presupuesto máx.</p>
+        <p class="text-green-700 font-semibold">
+          {% if pros.precio %}${{ '{:,.0f}'.format(pros.precio) }}{% else %}—{% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulario de cierre -->
+  <div class="bg-white rounded-xl border shadow-sm p-6">
+    <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-5">Datos del cierre</h2>
+    <form method="POST" id="form-cierre">
+
+      <!-- Tipo operación -->
+      <div class="mb-4">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Tipo operación *</label>
+        <select name="tipo_op" required
+                class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          {% for t in cat_tipos_op %}
+            <option value="{{ t.etiqueta|upper }}"
+                    {{ 'selected' if pros.tipo_op and pros.tipo_op|upper == t.etiqueta|upper }}>
+              {{ t.etiqueta|upper }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Propiedad del inventario o externa -->
+      <div class="mb-1">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Propiedad *</label>
+        <div class="flex gap-3 mb-2">
+          <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+            <input type="radio" name="origen_prop" value="interna" checked
+                   onchange="toggleOrigen(this.value)"> Del inventario
+          </label>
+          <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+            <input type="radio" name="origen_prop" value="externa"
+                   onchange="toggleOrigen(this.value)"> Externa
+          </label>
+        </div>
+
+        <!-- Select inventario -->
+        <div id="bloque-interna">
+          <select name="propiedad_id"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+            <option value="0">— Selecciona propiedad —</option>
+            {% for p in props_activas %}
+            <option value="{{ p.id }}">
+              #{{ p.id }} — {{ (p.propietario or '')|upper }}
+              {% if p.area %} | {{ p.area|upper }}{% endif %}
+              {% if p.tipo_prop %} | {{ p.tipo_prop|upper }}{% endif %}
+              {% if p.precio %} | ${{ '{:,.0f}'.format(p.precio) }}{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+          {% if not props_activas %}
+          <p class="text-xs text-amber-500 mt-1">No hay propiedades activas en el inventario.</p>
+          {% endif %}
+        </div>
+
+        <!-- Input externa -->
+        <div id="bloque-externa" class="hidden">
+          <input type="text" name="propiedad_ext"
+                 placeholder="Descripción de la propiedad externa…"
+                 class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                 style="text-transform:uppercase">
+        </div>
+      </div>
+
+      <p class="text-xs text-gray-400 mb-4 mt-1">
+        Si fue del inventario, la propiedad se marcará como VENDIDA o RENTADA automáticamente.
+      </p>
+
+      <!-- Precio de cierre -->
+      <div class="mb-4">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Precio de cierre</label>
+        <input type="number" name="precio_cierre"
+               value="{{ pros.precio or '' }}"
+               placeholder="Precio final pactado"
+               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+      </div>
+
+      <!-- Fecha de cierre -->
+      <div class="mb-4">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Fecha de cierre *</label>
+        <input type="date" name="fecha_cierre" required
+               value="{{ now.strftime('%Y-%m-%d') }}"
+               class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+      </div>
+
+      <!-- Asesor -->
+      <div class="mb-4">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Asesor</label>
+        <select name="asesor"
+                class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          <option value="">— Selecciona —</option>
+          {% for a in asesores %}
+            <option value="{{ a|upper }}"
+                    {{ 'selected' if pros.asesor and pros.asesor|upper == a|upper }}>
+              {{ a|upper }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Notas -->
+      <div class="mb-6">
+        <label class="block text-xs font-medium text-gray-600 mb-1">Notas del cierre</label>
+        <textarea name="notas" rows="3"
+                  placeholder="Condiciones especiales, observaciones…"
+                  class="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                  style="text-transform:none"></textarea>
+      </div>
+
+      <!-- Acciones -->
+      <div class="flex gap-3 items-center pt-2 border-t">
+        <button type="submit"
+                onclick="return confirm('¿Confirmar el cierre de esta operación? El prospecto quedará como CERRADO.')"
+                class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2 rounded-lg text-sm font-bold transition">
+          ✅ Confirmar cierre
+        </button>
+        <a href="{{ url_for('editar_prospecto', id=pros.id) }}"
+           class="px-5 py-2 rounded-lg border text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
+          Cancelar
+        </a>
+      </div>
+
+    </form>
+  </div>
+
+</div>
+
+<script>
+function toggleOrigen(valor) {
+  document.getElementById('bloque-interna').classList.toggle('hidden', valor === 'externa');
+  document.getElementById('bloque-externa').classList.toggle('hidden', valor === 'interna');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Kanban Prospectos{% endblock %}
+{% block heading %}Pipeline de Prospectos{% endblock %}
+
+{% block content %}
+
+<!-- ── Filtro por asesor ─────────────────────── -->
+<div class="bg-white rounded-xl border shadow-sm p-4 mb-4 flex items-center gap-3 flex-wrap">
+  <span class="text-xs font-semibold text-gray-500">FILTRAR POR ASESOR:</span>
+  <form method="GET" class="flex items-center gap-2 flex-wrap">
+    <select name="asesor" onchange="this.form.submit()"
+            class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+      <option value="">— Todos los asesores —</option>
+      {% for a in asesores %}
+        <option value="{{ a|upper }}" {{ 'selected' if asesor_sel == a|upper }}>{{ a|upper }}</option>
+      {% endfor %}
+    </select>
+    {% if asesor_sel %}
+    <a href="{{ url_for('kanban') }}"
+       class="text-xs text-red-500 hover:text-red-700 font-medium">✕ Limpiar</a>
+    {% endif %}
+  </form>
+  {% if asesor_sel %}
+  <span class="text-xs text-blue-600 font-semibold ml-auto">
+    {{ columnas.values() | map('list') | map('length') | sum }} prospecto(s) de {{ asesor_sel }}
+  </span>
+  {% endif %}
+</div>
+
+<div class="flex gap-4 overflow-x-auto pb-4" style="min-height:70vh">
+
+  {% set colores = {
+    'NUEVO':        'bg-blue-500',
+    'CONTACTADO':   'bg-yellow-500',
+    'VISITA':       'bg-purple-500',
+    'CONTRATANDO':  'bg-orange-500',
+    'CIERRE':       'bg-green-500',
+  } %}
+  {% set colores_light = {
+    'NUEVO':        'bg-blue-50 border-blue-200',
+    'CONTACTADO':   'bg-yellow-50 border-yellow-200',
+    'VISITA':       'bg-purple-50 border-purple-200',
+    'CONTRATANDO':  'bg-orange-50 border-orange-200',
+    'CIERRE':       'bg-green-50 border-green-200',
+  } %}
+
+  {% for etapa in etapas %}
+  {% set cards = columnas[etapa] %}
+  <div class="flex-shrink-0 w-72 flex flex-col rounded-xl border bg-gray-50 shadow-sm"
+       data-etapa="{{ etapa }}">
+
+    <!-- Header columna -->
+    <div class="flex items-center justify-between px-4 py-3 rounded-t-xl {{ colores[etapa] }} text-white">
+      <span class="text-sm font-bold tracking-wide">{{ etapa }}</span>
+      <span class="text-xs font-semibold bg-white/20 rounded-full px-2 py-0.5">{{ cards|length }}</span>
+    </div>
+
+    <!-- Cards -->
+    <div class="flex-1 p-3 space-y-2 overflow-y-auto kanban-col" id="col-{{ etapa }}"
+         style="min-height:200px; max-height:calc(100vh - 220px)">
+      {% for r in cards %}
+      <div class="kanban-card bg-white rounded-lg border shadow-sm p-3 cursor-grab active:cursor-grabbing select-none"
+           data-id="{{ r.id }}">
+        <div class="flex items-start justify-between mb-1">
+          <span class="text-xs font-bold text-gray-700">{{ r.propietario or '—' }}</span>
+          <div class="flex items-center gap-1 flex-shrink-0 ml-1">
+            {% if etapa == 'CONTRATANDO' %}
+            <a href="{{ url_for('cerrar_prospecto', id=r.id) }}"
+               title="Cerrar operación"
+               class="text-emerald-500 hover:text-emerald-700 text-xs font-bold">🤝</a>
+            {% endif %}
+            <a href="{{ url_for('editar_prospecto', id=r.id) }}"
+               class="text-blue-400 hover:text-blue-600 text-xs">✏️</a>
+          </div>
+        </div>
+        <p class="text-xs text-gray-500 mb-1">{{ r.asesor or '—' }}</p>
+        <div class="flex flex-wrap gap-1 mt-1">
+          {% if r.sector %}
+          <span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ r.sector }}</span>
+          {% endif %}
+          {% if r.tipo_prop %}
+          <span class="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{{ r.tipo_prop }}</span>
+          {% endif %}
+          {% if r.tipo_op %}
+          <span class="text-xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-600">{{ r.tipo_op }}</span>
+          {% endif %}
+        </div>
+        {% if r.precio %}
+        <p class="text-xs font-semibold text-green-700 mt-1">${{ '{:,.0f}'.format(r.precio) }}</p>
+        {% endif %}
+        <p class="text-xs text-gray-300 mt-1 font-mono">#{{ r.id }}</p>
+      </div>
+      {% else %}
+      <p class="text-xs text-gray-400 text-center py-6">Sin prospectos</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+
+{% if es_admin %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script>
+const etapas = {{ etapas | tojson }};
+
+etapas.forEach(etapa => {
+  const el = document.getElementById('col-' + etapa);
+  if (!el) return;
+  Sortable.create(el, {
+    group:     'kanban',
+    animation: 150,
+    ghostClass: 'opacity-40',
+    onEnd: function(evt) {
+      const id    = parseInt(evt.item.dataset.id);
+      const nueva = evt.to.closest('[data-etapa]').dataset.etapa;
+      // Actualizar contador de columnas
+      etapas.forEach(e => {
+        const col = document.getElementById('col-' + e);
+        const hdr = col.closest('[data-etapa]').querySelector('span.text-xs');
+        hdr.textContent = col.querySelectorAll('.kanban-card').length;
+      });
+      // Guardar en servidor
+      fetch(`/api/prospectos/${id}/etapa`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ etapa: nueva })
+      }).catch(err => console.error('Error al actualizar etapa:', err));
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block title %}Prospectos{% endblock %}
+{% block heading %}Prospectos{% endblock %}
+
+{% block filter_bar %}
+<div class="sticky top-[57px] z-10 bg-gray-50 border-b shadow-sm px-6 py-3">
+<form method="GET" class="bg-white rounded-xl border shadow-sm p-4">
+  <!-- Fila 1 -->
+  <div class="flex flex-wrap gap-3 items-end">
+    <div class="flex-1 min-w-48">
+      <label class="block text-xs text-gray-500 mb-1">Búsqueda general</label>
+      <input name="q" value="{{ f.q }}" placeholder="Nombre, comentarios…"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+             style="text-transform:uppercase">
+    </div>
+    <div class="w-24">
+      <label class="block text-xs text-gray-500 mb-1">ID</label>
+      <input name="id_busq" value="{{ f.id_busq }}" placeholder="123" type="number"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Operación</label>
+      <select name="tipo_op" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="">Todas</option>
+        {% for t in cat_tipos_op %}
+          <option value="{{ t.etiqueta|upper }}" {{ 'selected' if f.tipo_op==t.etiqueta|upper }}>{{ t.etiqueta|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Sector</label>
+      <select name="sector" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="">Todos</option>
+        {% for s in cat_sectores %}
+          <option value="{{ s.etiqueta|upper }}" {{ 'selected' if f.sector==s.etiqueta|upper }}>{{ s.etiqueta|upper }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Status</label>
+      <select name="status" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="">Sin baja</option>
+        {% for s in ['ACTIVO','BAJA','CERRADO'] %}
+          <option value="{{ s }}" {{ 'selected' if f.status==s }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs text-gray-500 mb-1">Clas.</label>
+      <select name="clasificacion" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+        <option value="TODAS" {{ 'selected' if f.clasificacion=='TODAS' }}>Todas</option>
+        <option value="I" {{ 'selected' if f.clasificacion=='I' }}>I — Interna</option>
+        <option value="E" {{ 'selected' if f.clasificacion=='E' }}>E — Externa</option>
+      </select>
+    </div>
+  </div>
+  <!-- Fila 2: filtros numéricos -->
+  <div class="flex flex-wrap gap-3 items-end mt-3">
+    <div class="w-36">
+      <label class="block text-xs text-gray-500 mb-1">Tipo propiedad</label>
+      <input name="tipo_prop" value="{{ f.tipo_prop }}" placeholder="CASA, LOCAL…"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+             style="text-transform:uppercase">
+    </div>
+    <div class="w-36">
+      <label class="block text-xs text-gray-500 mb-1">Área / Colonia</label>
+      <input name="area" value="{{ f.area }}" placeholder="CUMBRES…"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+             style="text-transform:uppercase">
+    </div>
+    <div class="w-36">
+      <label class="block text-xs text-gray-500 mb-1">Precio <span class="text-gray-400 font-normal">(±30%)</span></label>
+      <input name="precio" value="{{ f.precio }}" placeholder="2500000" type="number"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+    <div class="w-28">
+      <label class="block text-xs text-gray-500 mb-1">M²T <span class="text-gray-400 font-normal">(±20%)</span></label>
+      <input name="m2t" value="{{ f.m2t }}" placeholder="200" type="number"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+    <div class="w-28">
+      <label class="block text-xs text-gray-500 mb-1">M²C <span class="text-gray-400 font-normal">(±20%)</span></label>
+      <input name="m2c" value="{{ f.m2c }}" placeholder="150" type="number"
+             class="w-full border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+    <div class="flex gap-2 ml-auto">
+      <button type="submit" class="bg-navy text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-navy-dark transition">
+        Filtrar
+      </button>
+      <a href="{{ url_for('prospectos') }}" class="px-4 py-1.5 rounded-lg border text-sm text-gray-500 hover:bg-gray-50 transition">
+        Limpiar
+      </a>
+      <a href="{{ url_for('nueva_prospecto') }}" class="bg-emerald-600 text-white px-4 py-1.5 rounded-lg text-sm font-medium hover:bg-emerald-700 transition">
+        + Nuevo
+      </a>
+      <span class="text-xs text-gray-400 self-center ml-2">{{ total }} resultado{{ 's' if total != 1 }}</span>
+    </div>
+  </div>
+</form>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Tabla -->
+<div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+  <div class="overflow-x-auto">
+{% macro sort_th(key, label, align='left') %}
+{% set active = sort_col == key %}
+<th class="px-3 py-3 text-{{ align }} cursor-pointer select-none whitespace-nowrap"
+    data-sort-key="{{ key }}" title="Doble clic para ordenar">
+  {{ label }}{% if active %} <span class="text-blue-500">{{ '▲' if sort_dir == 'asc' else '▼' }}</span>{% endif %}
+</th>
+{% endmacro %}
+    <table class="w-full text-sm" data-server-sort>
+      <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide border-b">
+        <tr>
+          {{ sort_th('id',          'ID') }}
+          {{ sort_th('fecha',       'Fecha') }}
+          {{ sort_th('tipo_op',     'Op.',       'center') }}
+          {{ sort_th('propietario', 'Prospecto') }}
+          {{ sort_th('asesor',      'Asesor') }}
+          {{ sort_th('tipo_prop',   'Tipo') }}
+          {{ sort_th('sector',      'Sector') }}
+          {{ sort_th('precio',      'Precio',    'right') }}
+          {{ sort_th('status',      'Status',    'center') }}
+          <th class="px-3 py-3 text-center">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        {% for r in rows %}
+        <tr class="hover:bg-emerald-50 cursor-pointer {{ 'opacity-50' if r.status|upper == 'BAJA' }}"
+            ondblclick="if(!event.target.closest('a,button,form'))abrirProspecto({{ r.id }})"
+            title="Doble clic para ver detalle">
+          <td class="px-3 py-2 font-mono text-xs text-gray-400">{{ r.id }}</td>
+          <td class="px-3 py-2 text-xs text-gray-400 tabular-nums whitespace-nowrap">
+            {{ r.fecha.strftime('%d-%b-%y').lower() if r.fecha else '—' }}
+          </td>
+          <td class="px-3 py-2 text-center">
+            {% set op = r.tipo_op|upper if r.tipo_op else '' %}
+            {% if 'VENTA' in op and 'RENTA' in op %}
+              <span class="px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-700">V/R</span>
+            {% elif 'VENTA' in op %}
+              <span class="px-1.5 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-700">V</span>
+            {% elif 'RENTA' in op %}
+              <span class="px-1.5 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-700">R</span>
+            {% else %}
+              <span class="text-gray-300">—</span>
+            {% endif %}
+          </td>
+          <td class="px-3 py-2 font-medium max-w-32 truncate" title="{{ r.propietario }}">{{ r.propietario or '—' }}</td>
+          <td class="px-3 py-2 text-gray-500 whitespace-nowrap">{{ r.asesor or '—' }}</td>
+          <td class="px-3 py-2 text-gray-600 text-xs">{{ r.tipo_prop or '—' }}</td>
+          <td class="px-3 py-2">
+            <span class="px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700">{{ r.sector or '—' }}</span>
+          </td>
+          <td class="px-3 py-2 text-right font-medium tabular-nums whitespace-nowrap">
+            {{ '${:,.0f}'.format(r.precio) if r.precio else '—' }}
+          </td>
+          <td class="px-3 py-2 text-center">
+            <span class="px-2 py-0.5 rounded text-xs font-semibold
+              {{ 'bg-emerald-100 text-emerald-700' if r.status|upper == 'ACTIVO'
+                 else 'bg-red-100 text-red-700'    if r.status|upper == 'BAJA'
+                 else 'bg-gray-100 text-gray-600' }}">
+              {{ r.status or '—' }}
+            </span>
+          </td>
+          <td class="px-3 py-2 text-center">
+            <div class="flex items-center justify-center gap-2">
+              <a href="{{ url_for('editar_prospecto', id=r.id, back=request.full_path) }}"
+                 class="text-blue-600 hover:text-blue-800 text-xs font-medium">Editar</a>
+              {% if r.status|upper != 'BAJA' %}
+              <form method="POST" action="{{ url_for('baja_prospecto', id=r.id) }}"
+                    onsubmit="return confirm('¿Marcar como BAJA?')">
+                <button class="text-amber-600 hover:text-amber-800 text-xs font-medium">Baja</button>
+              </form>
+              {% endif %}
+              <form method="POST" action="{{ url_for('eliminar_prospecto', id=r.id) }}"
+                    onsubmit="return confirm('¿Eliminar permanentemente #{{ r.id }}?')">
+                <button class="text-red-500 hover:text-red-700 text-xs font-medium">Borrar</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="px-4 py-10 text-center text-gray-400">Sin resultados</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="px-4 py-3 border-t flex items-center gap-2 text-sm">
+{% set pg_base = "&q=" ~ f.q ~ "&sector=" ~ f.sector ~ "&status=" ~ f.status ~ "&tipo_op=" ~ f.tipo_op ~ "&tipo_prop=" ~ f.tipo_prop ~ "&area=" ~ f.area ~ "&precio=" ~ f.precio ~ "&m2t=" ~ f.m2t ~ "&m2c=" ~ f.m2c ~ "&clasificacion=" ~ f.clasificacion ~ "&id_busq=" ~ f.id_busq ~ "&sort=" ~ sort_col ~ "&dir=" ~ sort_dir %}
+    {% if page > 1 %}
+      <a href="?page={{ page-1 }}{{ pg_base }}"
+         class="px-3 py-1 rounded border hover:bg-gray-50">← Anterior</a>
+    {% endif %}
+    <span class="text-gray-500 mx-2">Página {{ page }} / {{ pages }}</span>
+    {% if page < pages %}
+      <a href="?page={{ page+1 }}{{ pg_base }}"
+         class="px-3 py-1 rounded border hover:bg-gray-50">Siguiente →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- ════════════════════════════════════════════
+     MODAL CONSULTA PROSPECTO
+     ════════════════════════════════════════════ -->
+<div id="modal-pros"
+     class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background:rgba(0,0,0,.5)"
+     onclick="if(event.target===this)cerrarModalPros()">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+
+    <div class="flex items-center justify-between px-6 py-4 border-b flex-shrink-0">
+      <h2 id="mp-titulo" class="font-bold text-gray-800 text-base"></h2>
+      <button onclick="cerrarModalPros()"
+              class="text-gray-400 hover:text-gray-700 text-xl leading-none font-bold ml-4">✕</button>
+    </div>
+
+    <div class="overflow-y-auto px-6 py-5 flex-1">
+      <div class="grid grid-cols-3 gap-x-6 gap-y-4 text-sm">
+
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Nombre / Agencia</p>
+             <p id="mp-propietario" class="font-medium text-gray-800"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Asesor</p>
+             <p id="mp-asesor" class="text-gray-700"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Status</p>
+             <p id="mp-status"></p></div>
+
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Operación</p>
+             <p id="mp-tipo-op" class="text-gray-700"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Sector</p>
+             <p id="mp-sector" class="text-gray-700"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Tipo Propiedad</p>
+             <p id="mp-tipo-prop" class="text-gray-700"></p></div>
+
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Área / Colonia</p>
+             <p id="mp-area" class="text-gray-700"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Precio Máx.</p>
+             <p id="mp-precio" class="font-semibold text-gray-800"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Clasificación</p>
+             <p id="mp-clas" class="text-gray-700"></p></div>
+
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">M² Terreno</p>
+             <p id="mp-m2t" class="text-gray-700"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">M² Construcción</p>
+             <p id="mp-m2c" class="text-gray-700"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Fecha</p>
+             <p id="mp-fecha" class="text-gray-700 tabular-nums"></p></div>
+
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Etapa</p>
+             <p id="mp-etapa" class="text-gray-700"></p></div>
+        <div><p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Teléfono</p>
+             <p id="mp-telefono" class="text-gray-700 tabular-nums"></p></div>
+        <div></div>
+
+        <div class="col-span-3">
+          <p class="text-xs text-gray-400 uppercase font-semibold mb-0.5">Descripción / Notas</p>
+          <p id="mp-desc" class="text-gray-600 whitespace-pre-wrap text-xs leading-relaxed"></p>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="px-6 py-4 border-t flex-shrink-0 flex items-center justify-end">
+      <a id="mp-btn-editar" href="#"
+         class="px-4 py-2 rounded-xl border border-navy text-navy text-xs font-semibold
+                hover:bg-navy hover:text-white transition" style="text-transform:none">
+        ✏️ Editar
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SESSION_NOMBRE = {{ session_nombre | upper | tojson }};
+const SESSION_ROL    = {{ session_rol | tojson }};
+
+const PROS_DATA = {
+  {% for r in rows %}
+  {{ r.id }}: {
+    propietario:   {{ (r.propietario  or '') | tojson }},
+    asesor:        {{ (r.asesor       or '') | tojson }},
+    tipo_op:       {{ (r.tipo_op      or '') | tojson }},
+    sector:        {{ (r.sector       or '') | tojson }},
+    tipo_prop:     {{ (r.tipo_prop    or '') | tojson }},
+    area:          {{ (r.area         or '') | tojson }},
+    precio:        {{ r.precio | tojson if r.precio is not none else 'null' }},
+    m2t:           {{ r.m2t    | tojson if r.m2t    is not none else 'null' }},
+    m2c:           {{ r.m2c    | tojson if r.m2c    is not none else 'null' }},
+    status:        {{ (r.status        or '') | tojson }},
+    clasificacion: {{ (r.clasificacion or '') | tojson }},
+    descripcion:   {{ (r.descripcion   or '') | tojson }},
+    etapa:         {{ (r.etapa         or '') | tojson }},
+    telefono:      {{ (r.telefono      or '') | tojson }},
+    fecha:         {{ r.fecha.strftime('%d-%b-%Y').lower() | tojson if r.fecha else 'null' }}
+  }{% if not loop.last %},{% endif %}
+  {% endfor %}
+};
+
+function abrirProspecto(id) {
+  const d = PROS_DATA[id];
+  if (!d) return;
+
+  document.getElementById('mp-titulo').textContent      = 'Prospecto #' + id;
+  document.getElementById('mp-propietario').textContent = d.propietario || '—';
+  document.getElementById('mp-asesor').textContent      = d.asesor      || '—';
+  document.getElementById('mp-tipo-op').textContent     = d.tipo_op     || '—';
+  document.getElementById('mp-sector').textContent      = d.sector      || '—';
+  document.getElementById('mp-tipo-prop').textContent   = d.tipo_prop   || '—';
+  document.getElementById('mp-area').textContent        = d.area        || '—';
+  document.getElementById('mp-m2t').textContent         = d.m2t  != null ? d.m2t  + ' m²' : '—';
+  document.getElementById('mp-m2c').textContent         = d.m2c  != null ? d.m2c  + ' m²' : '—';
+  document.getElementById('mp-fecha').textContent       = d.fecha       || '—';
+  document.getElementById('mp-etapa').textContent       = d.etapa       || '—';
+  document.getElementById('mp-telefono').textContent    = d.telefono    || '—';
+  document.getElementById('mp-desc').textContent        = d.descripcion || '';
+  document.getElementById('mp-precio').textContent      = d.precio != null
+    ? '$' + Number(d.precio).toLocaleString('es-MX', {minimumFractionDigits:0, maximumFractionDigits:0})
+    : '—';
+  document.getElementById('mp-clas').textContent =
+    d.clasificacion === 'I' ? 'I — Interna' :
+    d.clasificacion === 'E' ? 'E — Externa' : '—';
+
+  const s = (d.status || '').toUpperCase();
+  const bc = s === 'ACTIVO'  ? 'bg-emerald-100 text-emerald-700' :
+             s === 'BAJA'    ? 'bg-red-100 text-red-700'         :
+             s === 'CERRADO' ? 'bg-blue-100 text-blue-700'       :
+                               'bg-gray-100 text-gray-600';
+  document.getElementById('mp-status').innerHTML =
+    `<span class="px-2 py-0.5 rounded text-xs font-semibold ${bc}">${s || '—'}</span>`;
+
+  const btnEditar = document.getElementById('mp-btn-editar');
+  const esOwner = SESSION_ROL === 'ADMIN' || (d.asesor || '').toUpperCase() === SESSION_NOMBRE;
+  if (esOwner) {
+    btnEditar.href = '/prospectos/' + id + '/editar?back=' +
+      encodeURIComponent(window.location.pathname + window.location.search);
+    btnEditar.classList.remove('hidden');
+  } else {
+    btnEditar.href = '#';
+    btnEditar.classList.add('hidden');
+  }
+
+  document.getElementById('modal-pros').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+
+function cerrarModalPros() {
+  document.getElementById('modal-pros').classList.add('hidden');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModalPros(); });
+</script>
+{% endblock %}
